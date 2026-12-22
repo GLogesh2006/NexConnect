@@ -27,8 +27,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const viewportEl = document.getElementById('remote-viewport');
   const placeholderEl = document.getElementById('viewport-placeholder');
   const broadcastingPanel = document.getElementById('broadcasting-panel');
-  const toggleSelfPreviewBtn = document.getElementById('toggle-self-preview-btn');
   const stopShareInlineBtn = document.getElementById('stop-share-inline-btn');
+  const connectAgentBtn = document.getElementById('connect-agent-btn');
   const overlayEl = document.getElementById('stream-overlay');
   const overlayText = document.getElementById('stream-overlay-text');
   const placeholderTitle = document.getElementById('placeholder-title');
@@ -119,17 +119,21 @@ document.addEventListener('DOMContentLoaded', () => {
     chatMessages.scrollTop = chatMessages.scrollHeight;
   }
 
-  /* -------- Optional Local Desktop Agent Bridge (ws://127.0.0.1:9876) -------- */
-  function connectLocalAgent() {
+  /* -------- Local Windows Desktop Control Agent (ws://localhost:9001) -------- */
+  let agentRetryTimer = null;
+  function connectLocalAgent(manual = false) {
     if (role !== 'host' || !sessionCode) return;
+    if (localAgentWs && (localAgentWs.readyState === WebSocket.OPEN || localAgentWs.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
     try {
-      const ws = new WebSocket('ws://127.0.0.1:9876');
+      const ws = new WebSocket('ws://localhost:9001');
       ws.onopen = () => {
         localAgentWs = ws;
         localAgentAttached = true;
         infoAgent.innerHTML = '<span class="badge badge-online">Attached</span>';
         ws.send(JSON.stringify({ type: 'hello', sessionCode }));
-        window.UI.toast('Local Desktop Control Agent attached!', 'success');
+        window.UI.toast('Desktop Control Agent attached!', 'success');
       };
       ws.onclose = () => {
         localAgentWs = null;
@@ -137,9 +141,17 @@ document.addEventListener('DOMContentLoaded', () => {
           localAgentAttached = false;
           infoAgent.innerHTML = '<span class="badge badge-offline">Not Attached</span>';
         }
+        if (!agentRetryTimer && role === 'host') {
+          agentRetryTimer = setTimeout(() => {
+            agentRetryTimer = null;
+            connectLocalAgent(false);
+          }, 3500);
+        }
       };
       ws.onerror = () => {
-        // Silent when user hasn't started optional local agent
+        if (manual) {
+          window.UI.toast('Agent not running yet. Double-click agent\\start_agent.bat on System A first.', 'warning', 4500);
+        }
       };
     } catch {
       // ignore
@@ -373,7 +385,7 @@ document.addEventListener('DOMContentLoaded', () => {
     copySessionBtn.classList.remove('hidden');
     disconnectBtn.classList.remove('hidden');
     infoRole.textContent = role === 'host' ? 'Host (Your Computer)' : 'Guest (Remote Viewer)';
-    agentCmdBox.textContent = `python desktop-agent/local-agent.py --session ${sessionCode}`;
+    agentCmdBox.textContent = 'python agent/agent.py';
 
     const url = new URL(window.location.href);
     url.searchParams.set('session', sessionCode);
@@ -530,17 +542,17 @@ document.addEventListener('DOMContentLoaded', () => {
       metadata: { kind: 'screen' }
     });
 
-    videoEl.srcObject = localScreenStream;
-    videoEl.muted = true;
+    // Do NOT render local preview inside Host tab to prevent screen-inside-screen mirror loop
+    videoEl.srcObject = null;
     videoEl.classList.add('hidden');
     placeholderEl.classList.add('hidden');
     broadcastingPanel.classList.remove('hidden');
     overlayEl.classList.remove('hidden');
-    overlayText.textContent = 'Sharing Your Screen';
+    overlayText.textContent = 'Sharing Screen with Guest';
     shareBtn.disabled = true;
     quickShareBtn.disabled = true;
     stopShareBtn.disabled = false;
-    window.UI.toast('Screen sharing started!', 'success');
+    window.UI.toast('Screen sharing started! Minimize this tab or switch apps.', 'success');
   }
 
   function stopScreenShare() {
@@ -740,10 +752,15 @@ document.addEventListener('DOMContentLoaded', () => {
   stopShareBtn.addEventListener('click', stopScreenShare);
   stopShareInlineBtn.addEventListener('click', stopScreenShare);
 
-  toggleSelfPreviewBtn.addEventListener('click', () => {
-    const hidden = videoEl.classList.toggle('hidden');
-    broadcastingPanel.classList.toggle('hidden', !hidden);
-  });
+  if (connectAgentBtn) {
+    connectAgentBtn.addEventListener('click', () => {
+      if (role !== 'host') {
+        window.UI.toast('Desktop Control Agent only runs on the Host (System A).', 'info');
+        return;
+      }
+      connectLocalAgent(true);
+    });
+  }
 
   document.getElementById('fullscreen-btn').addEventListener('click', () => {
     if (document.fullscreenElement) {

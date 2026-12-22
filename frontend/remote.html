@@ -57,11 +57,9 @@
             </div>
             <h3 style="margin-bottom:6px;color:#F5F3EF;">Your Screen Is Live</h3>
             <p class="small" style="margin-bottom:18px;color:#D8C3A5;">
-              Your connected peer can see your actual desktop in real time.<br/>
-              <span class="xs" style="color:#CBD5E1;">Tip: Share a different window or monitor (or minimize this tab) to avoid screen-mirroring.</span>
+              You are sharing your screen with Guest — minimize this tab or open another app to avoid screen mirroring.
             </p>
             <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-              <button class="btn btn-glass btn-sm" id="toggle-self-preview-btn" type="button">Show Self-Preview</button>
               <button class="btn btn-danger btn-sm" id="stop-share-inline-btn" type="button">Stop Sharing</button>
             </div>
           </div>
@@ -138,12 +136,15 @@
         </div>
 
         <div class="glass-card card-pad-sm">
-          <h3 class="card-title" style="font-size:0.95rem;margin-bottom:8px;">Desktop Control Agent</h3>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+            <h3 class="card-title" style="font-size:0.95rem;">Desktop Control Agent</h3>
+            <button class="btn btn-primary btn-sm" id="connect-agent-btn" type="button" title="Run agent/start_agent.bat on System A first, then click Connect">Connect Agent</button>
+          </div>
           <p class="xs muted" style="margin-bottom:10px;">
-            Run the optional local agent on the host PC to execute real mouse &amp; keyboard control when Unlocked:
+            On System A (Host), double-click <code>agent\start_agent.bat</code> or run:
           </p>
           <div style="background:#0B132B;border:1px solid rgba(255,255,255,0.2);border-radius:10px;padding:10px 12px;font-size:0.75rem;overflow-x:auto;color:#FFFFFF;" class="mono" id="agent-cmd-box">
-            python desktop-agent/local-agent.py --session &lt;CODE&gt;
+            python agent/agent.py
           </div>
           <button class="btn btn-glass btn-sm" style="width:100%;margin-top:10px;" id="copy-agent-cmd" type="button">Copy Agent Command</button>
         </div>
