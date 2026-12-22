@@ -59,6 +59,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const infoVoice = document.getElementById('info-voice');
   const infoAgent = document.getElementById('info-agent');
   const agentCmdBox = document.getElementById('agent-cmd-box');
+  const guestControlBanner = document.getElementById('guest-control-banner');
+  const guestControlAction = document.getElementById('guest-control-action');
+  const bannerStopControlBtn = document.getElementById('banner-stop-control-btn');
+  const controlActivityLog = document.getElementById('control-activity-log');
+  let controlBannerTimer = null;
 
   const chatMessages = document.getElementById('chat-messages');
   const chatForm = document.getElementById('chat-form');
@@ -158,8 +163,49 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function describeInputEvent(ev) {
+    if (!ev) return 'Input';
+    if (ev.type === 'mousemove') return 'Mouse Move';
+    if (ev.type === 'mousedown') return ev.button === 2 ? 'Right Click' : (ev.button === 1 ? 'Middle Click' : 'Left Click');
+    if (ev.type === 'mouseup') return 'Mouse Release';
+    if (ev.type === 'dblclick') return 'Double Click';
+    if (ev.type === 'wheel') return 'Mouse Scroll';
+    if (ev.type === 'keydown') return `Key Press (${ev.key || ''})`;
+    if (ev.type === 'keyup') return `Key Release (${ev.key || ''})`;
+    return ev.type;
+  }
+
+  function showHostControlActivity(ev) {
+    if (role !== 'host' || !controlUnlocked || !ev) return;
+    const label = describeInputEvent(ev);
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    if (guestControlBanner && guestControlAction) {
+      guestControlBanner.classList.remove('hidden');
+      guestControlAction.textContent = `Last action: ${label} • ${nowTime}`;
+      if (controlBannerTimer) clearTimeout(controlBannerTimer);
+      controlBannerTimer = setTimeout(() => {
+        if (guestControlBanner) guestControlBanner.classList.add('hidden');
+      }, 3000);
+    }
+
+    // Log meaningful actions (clicks, double clicks, scroll, key presses) in the panel
+    if (controlActivityLog && ev.type !== 'mousemove' && ev.type !== 'mouseup' && ev.type !== 'keyup') {
+      if (controlActivityLog.textContent.includes('No remote input yet.')) {
+        controlActivityLog.innerHTML = '';
+      }
+      const line = document.createElement('div');
+      line.textContent = `${nowTime} — ${label}`;
+      controlActivityLog.prepend(line);
+      while (controlActivityLog.children.length > 8) {
+        controlActivityLog.lastElementChild.remove();
+      }
+    }
+  }
+
   function forwardInputToLocalAgent(event) {
     if (!controlUnlocked || role !== 'host') return;
+    showHostControlActivity(event);
     if (window.nexDesktop?.isElectron) {
       window.nexDesktop.sendInput(event);
       return;
@@ -780,9 +826,21 @@ document.addEventListener('DOMContentLoaded', () => {
   stopControlBtn.addEventListener('click', () => {
     if (role !== 'host') return;
     controlUnlocked = false;
+    if (guestControlBanner) guestControlBanner.classList.add('hidden');
     updateControlUI();
     sendData({ type: 'control-state', unlocked: false });
   });
+
+  if (bannerStopControlBtn) {
+    bannerStopControlBtn.addEventListener('click', () => {
+      if (role !== 'host') return;
+      controlUnlocked = false;
+      if (guestControlBanner) guestControlBanner.classList.add('hidden');
+      updateControlUI();
+      sendData({ type: 'control-state', unlocked: false });
+      window.UI.toast('Remote control stopped immediately.', 'info');
+    });
+  }
 
   requestControlBtn.addEventListener('click', () => {
     if (role !== 'guest') return;
