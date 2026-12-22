@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile &amp; Settings — RemoteConnect Pro</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/pages.css" />
+</head>
+<body data-page="settings">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 class="page-title">Profile &amp; Settings</h1>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-danger btn-sm" id="logout-btn">Logout</button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="grid-2" style="align-items:start;">
+          <!-- Profile Form -->
+          <section class="glass-card card-pad">
+            <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;">
+              <div class="avatar lg" id="profile-avatar">U</div>
+              <div>
+                <h2 style="font-size:1.25rem;font-weight:800;" id="profile-display-name">Loading...</h2>
+                <div class="small muted" id="profile-display-email"></div>
+                <div class="xs muted" style="margin-top:4px;" id="profile-joined"></div>
+              </div>
+            </div>
+
+            <form id="profile-form">
+              <div class="form-group">
+                <label class="form-label" for="full-name-input">Full Name</label>
+                <input id="full-name-input" class="form-control" required minlength="2" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="email-readonly">Email Address</label>
+                <input id="email-readonly" class="form-control" disabled />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="auto-disconnect-input">Auto-Disconnect Timeout (minutes)</label>
+                <input id="auto-disconnect-input" type="number" min="5" max="480" class="form-control" value="60" />
+              </div>
+
+              <div style="margin:18px 0;">
+                <div class="toggle-row">
+                  <div>
+                    <div class="small" style="font-weight:600;">Require Explicit Control Permission</div>
+                    <div class="xs muted">Prompt for approval before allowing remote access.</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="toggle-permission" checked />
+                    <span class="switch-slider"></span>
+                  </label>
+                </div>
+                <div class="toggle-row">
+                  <div>
+                    <div class="small" style="font-weight:600;">Allow Incoming Voice Calls</div>
+                    <div class="xs muted">Enable integrated WebRTC voice calling from peers.</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="toggle-voice" checked />
+                    <span class="switch-slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary">Save Profile &amp; Security Settings</button>
+            </form>
+          </section>
+
+          <!-- Password Change & Activity -->
+          <div style="display:flex;flex-direction:column;gap:20px;">
+            <section class="glass-card card-pad">
+              <h3 class="card-title" style="margin-bottom:16px;">Change Password</h3>
+              <form id="password-form">
+                <div class="form-group">
+                  <label class="form-label" for="current-password">Current Password</label>
+                  <input id="current-password" type="password" class="form-control" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="new-password">New Password</label>
+                  <input id="new-password" type="password" class="form-control" minlength="8" placeholder="Minimum 8 characters" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="confirm-new-password">Confirm New Password</label>
+                  <input id="confirm-new-password" type="password" class="form-control" minlength="8" required />
+                </div>
+                <button type="submit" class="btn btn-cyan">Update Password</button>
+              </form>
+            </section>
+
+            <section class="glass-card card-pad">
+              <h3 class="card-title" style="margin-bottom:12px;">Account Security Log</h3>
+              <div id="settings-activity-list"></div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/socket.js"></script>
+  <script src="/js/settings.js"></script>
+</body>
+</html>

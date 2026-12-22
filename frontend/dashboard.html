@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — RemoteConnect Pro</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/pages.css" />
+</head>
+<body data-page="dashboard">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 class="page-title">Dashboard</h1>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-online" id="socket-status"><span class="status-dot offline"></span>Connecting...</span>
+          <a href="/remote.html" class="btn btn-primary btn-sm">Launch Remote</a>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <!-- Welcome & Primary Remote ID Banner -->
+        <section class="remote-id-banner">
+          <div>
+            <div class="xs muted" style="text-transform:uppercase;letter-spacing:0.1em;font-weight:700;margin-bottom:6px;">
+              Welcome back, <span id="welcome-name">User</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+              <div class="id-display" id="primary-remote-id">--- --- ---</div>
+              <button class="btn btn-glass btn-sm" id="copy-id-btn" title="Copy Remote ID">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                Copy ID
+              </button>
+            </div>
+            <div class="xs muted" style="margin-top:6px;">Share this Remote ID or generate a fresh Session ID to receive a secure connection.</div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-cyan" id="generate-session-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+              Generate Session ID
+            </button>
+            <button class="btn btn-glass" id="add-device-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+              Register Device
+            </button>
+          </div>
+        </section>
+
+        <!-- Stats -->
+        <section class="stats-grid">
+          <div class="glass-card stat-card">
+            <div>
+              <div class="stat-label">Total Sessions</div>
+              <div class="stat-value" id="stat-sessions">0</div>
+              <div class="stat-sub"><span id="stat-active">0</span> currently active</div>
+            </div>
+            <div class="stat-icon indigo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            </div>
+          </div>
+          <div class="glass-card stat-card">
+            <div>
+              <div class="stat-label">Online Devices</div>
+              <div class="stat-value" id="stat-devices">0</div>
+              <div class="stat-sub">Ready for connection</div>
+            </div>
+            <div class="stat-icon green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+            </div>
+          </div>
+          <div class="glass-card stat-card">
+            <div>
+              <div class="stat-label">Voice Calls</div>
+              <div class="stat-value" id="stat-calls">0</div>
+              <div class="stat-sub">Integrated audio logs</div>
+            </div>
+            <div class="stat-icon purple">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </div>
+          </div>
+          <div class="glass-card stat-card">
+            <div>
+              <div class="stat-label">Files Transferred</div>
+              <div class="stat-value" id="stat-files">0</div>
+              <div class="stat-sub" id="stat-file-size">0 B total</div>
+            </div>
+            <div class="stat-icon cyan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+          </div>
+        </section>
+
+        <!-- Connect Form + Devices -->
+        <section class="grid-main-side" style="margin-bottom:22px;">
+          <div class="glass-card card-pad">
+            <div class="card-header">
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                Connect to Remote Computer
+              </h2>
+            </div>
+            <form id="connect-form" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px;">
+              <input id="connect-code" type="text" class="form-control mono" placeholder="Enter Remote ID or Session Code (e.g. 482-910-374)" style="flex:1;min-width:220px;" required />
+              <button type="submit" class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                Connect Now
+              </button>
+            </form>
+
+            <div class="card-header" style="margin-top:8px;margin-bottom:12px;">
+              <h3 class="small" style="font-weight:700;color:#cbd5e1;">Online Peer Devices</h3>
+              <button class="btn btn-ghost btn-sm" id="refresh-devices-btn">Refresh</button>
+            </div>
+            <div id="online-peers-list"></div>
+          </div>
+
+          <div class="glass-card card-pad">
+            <div class="card-header">
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                My Registered Devices
+              </h2>
+            </div>
+            <div id="my-devices-list"></div>
+          </div>
+        </section>
+
+        <!-- Recent Sessions + Activity -->
+        <section class="grid-main-side">
+          <div class="glass-card card-pad">
+            <div class="card-header">
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                Recent Sessions
+              </h2>
+              <a href="/history.html" class="btn btn-ghost btn-sm">View all</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Session Code</th>
+                    <th>Peer</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Duration</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-sessions-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="glass-card card-pad">
+            <div class="card-header">
+              <h2 class="card-title">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                Recent Activity
+              </h2>
+            </div>
+            <div id="recent-activity-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Register Device Modal -->
+  <div class="modal-backdrop hidden" id="device-modal">
+    <div class="modal-card">
+      <h3 class="modal-title">Register New Device</h3>
+      <p class="muted small" style="margin-bottom:18px;">A unique 9-digit Remote ID will be generated and stored in MySQL.</p>
+      <form id="device-form">
+        <div class="form-group">
+          <label class="form-label" for="device-name-input">Device Name</label>
+          <input id="device-name-input" class="form-control" placeholder="e.g. Office Laptop" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="device-platform-input">Platform</label>
+          <select id="device-platform-input" class="form-control">
+            <option value="Windows 11">Windows 11</option>
+            <option value="Windows 10">Windows 10</option>
+            <option value="macOS">macOS</option>
+            <option value="Linux">Linux</option>
+            <option value="Web Browser">Web Browser</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-glass" id="close-device-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Generate Remote ID</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/socket.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

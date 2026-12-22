@@ -1,0 +1,16 @@
+{
+  "name": "remoteconnect-pro",
+  "version": "1.0.0",
+  "description": "RemoteConnect Pro - Production-style Remote Desktop with Integrated Voice Communication",
+  "private": true,
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix desktop-agent install",
+    "start": "npm --prefix backend start",
+    "dev": "npm --prefix backend run dev",
+    "agent": "npm --prefix desktop-agent start",
+    "agent:dry": "npm --prefix desktop-agent run start:dry"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

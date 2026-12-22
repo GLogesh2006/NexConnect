@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Remote Desktop — RemoteConnect Pro</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/pages.css" />
+</head>
+<body data-page="remote">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 class="page-title">Remote Desktop</h1>
+          <span class="badge badge-offline mono" id="session-code-badge">No Active Session</span>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-offline" id="conn-state-badge"><span class="status-dot offline"></span>Disconnected</span>
+          <button class="btn btn-danger btn-sm hidden" id="disconnect-btn">Disconnect</button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="remote-workspace">
+          <!-- Left: Viewport + Control Bar -->
+          <div>
+            <div class="remote-viewport" id="remote-viewport" tabindex="0">
+              <video id="remote-video" autoplay playsinline></video>
+              <div class="remote-cursor-indicator hidden" id="cursor-indicator"></div>
+              <div class="remote-overlay-badge hidden" id="stream-overlay">
+                <span class="status-dot online"></span>
+                <span id="stream-overlay-text">Live WebRTC Stream</span>
+              </div>
+              <div class="remote-placeholder" id="viewport-placeholder">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                <h3 style="margin-bottom:8px;">No Screen Stream Active</h3>
+                <p class="muted small" style="margin-bottom:18px;">
+                  Host a new session and click <strong>Share Screen</strong>, or enter a peer's Session Code / Remote ID to connect.
+                </p>
+                <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                  <button class="btn btn-primary" id="host-create-btn">Host New Session</button>
+                  <button class="btn btn-glass" id="quick-share-btn" disabled>Share My Screen</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Control Toolbar -->
+            <div class="glass-card remote-toolbar">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <button class="btn btn-primary btn-sm" id="share-screen-btn" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="m10 10 2-2 2 2M12 8v5"/></svg>
+                  Share Screen
+                </button>
+                <button class="btn btn-glass btn-sm" id="stop-share-btn" disabled>Stop Sharing</button>
+                <button class="btn btn-glass btn-sm" id="toggle-control-btn" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+                  <span id="control-btn-label">Control: Locked</span>
+                </button>
+                <button class="btn btn-glass btn-sm" id="fullscreen-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                  Fullscreen
+                </button>
+              </div>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button class="btn btn-success btn-sm" id="start-voice-btn" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                  Voice Call
+                </button>
+                <button class="btn btn-glass btn-sm hidden" id="mute-inline-btn">Mute Mic</button>
+                <button class="btn btn-danger btn-sm hidden" id="end-voice-inline-btn">End Call</button>
+              </div>
+            </div>
+            <audio id="inline-remote-audio" autoplay></audio>
+          </div>
+
+          <!-- Right: Connection & Agent Control Panel -->
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div class="glass-card card-pad-sm">
+              <h3 class="card-title" style="font-size:0.95rem;margin-bottom:12px;">Session Connection</h3>
+              <form id="join-session-form">
+                <div class="form-group" style="margin-bottom:10px;">
+                  <label class="form-label xs" for="remote-code-input">Remote ID or Session Code</label>
+                  <input id="remote-code-input" class="form-control mono" placeholder="e.g. 482-910-374" required />
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm" style="width:100%;">Connect to Peer</button>
+              </form>
+              <div style="border-top:1px solid var(--border-subtle);margin:14px 0;padding-top:12px;">
+                <div class="xs muted" style="margin-bottom:4px;">Role</div>
+                <div class="small" style="font-weight:700;" id="info-role">Idle</div>
+                <div class="xs muted" style="margin-top:10px;margin-bottom:4px;">Connected Peer</div>
+                <div class="small" style="font-weight:700;" id="info-peer">—</div>
+                <div class="xs muted" style="margin-top:10px;margin-bottom:4px;">Desktop Agent Status</div>
+                <div id="info-agent"><span class="badge badge-offline">Not Attached</span></div>
+                <div class="xs muted" style="margin-top:10px;margin-bottom:4px;">Voice Channel</div>
+                <div class="small" id="info-voice"><span class="badge badge-offline">Idle</span></div>
+              </div>
+            </div>
+
+            <div class="glass-card card-pad-sm">
+              <h3 class="card-title" style="font-size:0.95rem;margin-bottom:10px;">Native Remote Control Agent</h3>
+              <p class="xs muted" style="margin-bottom:10px;">
+                Browser screen sharing provides live viewing. For real OS mouse &amp; keyboard injection on the host computer, run the permission-controlled Desktop Agent:
+              </p>
+              <div style="background:rgba(4,7,18,0.85);border:1px solid var(--border-subtle);border-radius:10px;padding:10px 12px;font-size:0.75rem;overflow-x:auto;" class="mono" id="agent-cmd-box">
+                npm run agent -- --session &lt;CODE&gt;
+              </div>
+              <button class="btn btn-glass btn-sm" style="width:100%;margin-top:10px;" id="copy-agent-cmd">Copy Agent Command</button>
+            </div>
+
+            <div class="glass-card card-pad-sm">
+              <h3 class="card-title" style="font-size:0.95rem;margin-bottom:10px;">Session Quick File Send</h3>
+              <input type="file" id="quick-file-input" class="form-control" style="padding:8px;font-size:0.8rem;" />
+              <div class="progress-track hidden" id="quick-file-progress-wrap" style="margin-top:10px;">
+                <div class="progress-fill" id="quick-file-progress"></div>
+              </div>
+              <button class="btn btn-cyan btn-sm" id="quick-send-file-btn" style="width:100%;margin-top:10px;">Send File to Peer</button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Host Permission Request Modal -->
+  <div class="modal-backdrop hidden" id="permission-modal">
+    <div class="modal-card">
+      <h3 class="modal-title">Incoming Remote Connection Request</h3>
+      <p class="muted small" style="margin-bottom:14px;">
+        <strong id="perm-guest-name" style="color:#fff;">A user</strong> wants to connect to session
+        <span class="mono" id="perm-session-code" style="color:#a5b4fc;"></span>.
+      </p>
+      <label style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;background:rgba(99,102,241,0.1);border:1px solid rgba(129,140,248,0.25);cursor:pointer;">
+        <input type="checkbox" id="perm-grant-control" checked />
+        <span class="small">Allow mouse &amp; keyboard remote control (via Desktop Agent)</span>
+      </label>
+      <div class="modal-actions">
+        <button class="btn btn-danger" id="perm-reject-btn">Reject</button>
+        <button class="btn btn-success" id="perm-accept-btn">Accept &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/socket.js"></script>
+  <script src="/js/webrtc.js"></script>
+  <script src="/js/remote.js"></script>
+</body>
+</html>

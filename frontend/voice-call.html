@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice Call — RemoteConnect Pro</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/pages.css" />
+</head>
+<body data-page="voice">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 class="page-title">Built-In Voice Call</h1>
+        </div>
+        <div class="topbar-right">
+          <span class="badge badge-offline" id="voice-status-badge"><span class="status-dot offline"></span>Ready</span>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <div class="grid-main-side">
+          <!-- Main Call Stage -->
+          <section class="glass-card voice-stage">
+            <div class="voice-orb-wrap" id="voice-orb-wrap">
+              <div class="voice-pulse"></div>
+              <div class="voice-pulse"></div>
+              <div class="voice-avatar" id="call-peer-avatar">RC</div>
+            </div>
+
+            <h2 style="font-size:1.45rem;font-weight:800;" id="call-peer-name">No Active Call</h2>
+            <p class="muted small" id="call-status-text" style="margin-top:4px;">
+              Select an online peer device or enter a Remote ID to start a direct WebRTC voice call.
+            </p>
+            <div class="mono" id="call-duration" style="font-size:1.65rem;font-weight:700;color:#a5b4fc;margin-top:12px;">00:00</div>
+
+            <div class="audio-bars" id="audio-bars">
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+
+            <!-- Controls -->
+            <div class="call-controls">
+              <button class="call-btn" id="mic-toggle-btn" title="Mute / Unmute Microphone" disabled>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              </button>
+              <button class="call-btn" id="speaker-toggle-btn" title="Mute / Unmute Speaker">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+              </button>
+              <button class="call-btn end hidden" id="end-call-btn" title="End Call">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="22" y1="2" x2="2" y2="22"/></svg>
+              </button>
+            </div>
+
+            <!-- Speaker Volume Slider -->
+            <div style="max-width:280px;margin:26px auto 0;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:6px;" class="xs muted">
+                <span>Speaker Volume</span>
+                <span id="volume-label">100%</span>
+              </div>
+              <input type="range" id="volume-slider" min="0" max="100" value="100" style="width:100%;accent-color:#7c3aed;" />
+            </div>
+
+            <audio id="remote-audio" autoplay></audio>
+          </section>
+
+          <!-- Right Panel: Call Dialer & Online Peers -->
+          <div style="display:flex;flex-direction:column;gap:18px;">
+            <div class="glass-card card-pad-sm">
+              <h3 class="card-title" style="font-size:0.95rem;margin-bottom:12px;">Start Voice Call</h3>
+              <form id="dial-form">
+                <div class="form-group">
+                  <label class="form-label xs" for="dial-remote-id">Peer Remote ID or Session Code</label>
+                  <input id="dial-remote-id" class="form-control mono" placeholder="e.g. 482-910-374" required />
+                </div>
+                <button type="submit" class="btn btn-success" style="width:100%;" id="start-call-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                  Start Voice Call
+                </button>
+              </form>
+            </div>
+
+            <div class="glass-card card-pad-sm">
+              <div class="card-header" style="margin-bottom:10px;">
+                <h3 class="card-title" style="font-size:0.95rem;">Online Users</h3>
+                <button class="btn btn-ghost btn-sm" id="refresh-peers-btn">Refresh</button>
+              </div>
+              <div id="voice-peers-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Call Logs History -->
+        <section class="glass-card card-pad" style="margin-top:22px;">
+          <div class="card-header">
+            <h2 class="card-title">Voice Call History</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Participant</th>
+                  <th>Direction</th>
+                  <th>Status</th>
+                  <th>Duration</th>
+                  <th>Started At</th>
+                </tr>
+              </thead>
+              <tbody id="call-history-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/socket.js"></script>
+  <script src="/js/webrtc.js"></script>
+  <script src="/js/voice-call.js"></script>
+</body>
+</html>

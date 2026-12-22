@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>File Transfer — RemoteConnect Pro</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/pages.css" />
+</head>
+<body data-page="files">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <h1 class="page-title">File Transfer</h1>
+        </div>
+        <div class="topbar-right">
+          <button class="btn btn-glass btn-sm" id="refresh-files-btn">Refresh History</button>
+        </div>
+      </header>
+
+      <main class="page-content">
+        <section class="glass-card card-pad" style="margin-bottom:22px;">
+          <div class="card-header">
+            <h2 class="card-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Upload &amp; Send File
+            </h2>
+            <span class="xs muted">Max 50 MB • Executable scripts blocked for safety</span>
+          </div>
+
+          <div class="dropzone" id="file-dropzone">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <h3 style="margin-bottom:6px;">Drag &amp; drop a file here</h3>
+            <p class="muted small" style="margin-bottom:14px;">or click to browse your computer</p>
+            <span class="badge badge-info" id="selected-file-label">No file selected</span>
+            <input type="file" id="file-input" class="hidden" />
+          </div>
+
+          <div class="form-row" style="margin-top:18px;align-items:end;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label xs" for="file-session-code">Attach to Session Code (Optional)</label>
+              <input id="file-session-code" class="form-control mono" placeholder="e.g. 482-910-374 (shares with peer)" />
+            </div>
+            <button class="btn btn-primary" id="upload-file-btn" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Upload File
+            </button>
+          </div>
+
+          <div class="hidden" id="upload-progress-section" style="margin-top:16px;">
+            <div style="display:flex;justify-content:space-between;margin-bottom:6px;" class="xs muted">
+              <span id="upload-progress-name">Uploading...</span>
+              <span id="upload-progress-pct" class="mono">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="upload-progress-bar"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="glass-card card-pad">
+          <div class="card-header">
+            <h2 class="card-title">Transfer History</h2>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>File Name</th>
+                  <th>Size</th>
+                  <th>Sender</th>
+                  <th>Recipient</th>
+                  <th>Status</th>
+                  <th>Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="files-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/socket.js"></script>
+  <script src="/js/files.js"></script>
+</body>
+</html>

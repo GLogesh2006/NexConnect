@@ -1,0 +1,23 @@
+# Environment secrets (NEVER commit!)
+.env
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Uploaded runtime files
+uploads/*
+!uploads/.gitkeep
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.pem
+*.key
+*.crt

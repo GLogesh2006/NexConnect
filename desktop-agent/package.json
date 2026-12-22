@@ -1,0 +1,17 @@
+{
+  "name": "remoteconnect-pro-desktop-agent",
+  "version": "1.0.0",
+  "description": "Permission-controlled OS remote input agent for RemoteConnect Pro",
+  "main": "src/agent.js",
+  "scripts": {
+    "start": "node src/agent.js",
+    "start:dry": "node src/agent.js --dry-run"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "socket.io-client": "^4.8.1"
+  },
+  "optionalDependencies": {
+    "@nut-tree-fork/nut-js": "^4.2.5"
+  }
+}
