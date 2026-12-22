@@ -309,11 +309,24 @@
       }
 
       const fullUrl = path.startsWith('http') ? path : `${this.getBaseUrl()}${path}`;
-      const res = await fetch(fullUrl, {
-        ...options,
-        headers,
-        credentials: 'same-origin'
-      });
+      let res;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          res = await fetch(fullUrl, {
+            ...options,
+            headers,
+            credentials: 'same-origin'
+          });
+          break;
+        } catch {
+          if (attempt === 1) {
+            const err = new Error('Unable to reach the signaling server. Check your internet connection or server URL.');
+            err.isNetworkError = true;
+            throw err;
+          }
+          await new Promise((r) => setTimeout(r, 450));
+        }
+      }
 
       let data = {};
       const contentType = res.headers.get('content-type') || '';

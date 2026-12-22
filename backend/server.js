@@ -41,12 +41,18 @@ app.use(
   })
 );
 
+function isOriginAllowed(origin) {
+  if (!origin) return true;
+  if (allowedOrigins.includes(origin)) return true;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return true;
+  if (process.env.NODE_ENV !== 'production') return true;
+  return false;
+}
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {
-        return callback(null, true);
-      }
+      if (isOriginAllowed(origin)) return callback(null, true);
       return callback(new Error('Not allowed by CORS policy'));
     },
     credentials: true
@@ -70,13 +76,13 @@ const authLimiter = rateLimit({
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 
-// Health Check Endpoint
-app.get('/api/health', async (req, res) => {
+// Health Check Endpoint (/api/health and /health alias)
+async function healthHandler(_req, res) {
   try {
     const dbStatus = await testConnection();
     res.json({
       success: true,
-      service: 'RemoteConnect Pro API',
+      service: 'NexConnect API',
       status: 'healthy',
       database: dbStatus,
       timestamp: new Date().toISOString()
@@ -84,13 +90,15 @@ app.get('/api/health', async (req, res) => {
   } catch (err) {
     res.status(503).json({
       success: false,
-      service: 'RemoteConnect Pro API',
+      service: 'NexConnect API',
       status: 'degraded',
       database: { connected: false, error: err.message },
       timestamp: new Date().toISOString()
     });
   }
-});
+}
+app.get('/api/health', healthHandler);
+app.get('/health', healthHandler);
 
 // Public WebRTC STUN/TURN configuration (never exposes DB or JWT secrets)
 app.get('/api/config/ice', (req, res) => {
@@ -162,7 +170,10 @@ if (sslKeyPath && sslCertPath && fs.existsSync(sslKeyPath) && fs.existsSync(sslC
 
 const io = new Server(server, {
   cors: {
-    origin: process.env.NODE_ENV === 'production' ? allowedOrigins : true,
+    origin: (origin, callback) => {
+      if (isOriginAllowed(origin)) return callback(null, true);
+      return callback(new Error('Not allowed by CORS policy'));
+    },
     credentials: true
   },
   pingTimeout: 30000,

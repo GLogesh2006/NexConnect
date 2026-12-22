@@ -241,7 +241,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         updateControlUI();
 
         if (ack.agentConnected) {
-          infoAgent.innerHTML = '<span class="badge badge-online">Agent Connected</span>';
+          infoAgent.innerHTML = '<span class="badge badge-online">Attached</span>';
         }
         if (ack.peerPresent) {
           setConnBadge('busy', 'Peer Joined — Ready');
@@ -399,9 +399,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   socket.on('agent:status', ({ connected }) => {
     infoAgent.innerHTML = connected
-      ? '<span class="badge badge-online">Agent Connected</span>'
+      ? '<span class="badge badge-online">Attached</span>'
       : '<span class="badge badge-offline">Not Attached</span>';
-    window.UI.toast(connected ? 'Desktop Agent attached! Native control ready.' : 'Desktop Agent disconnected.', connected ? 'success' : 'warning');
+    window.UI.toast(connected ? 'Desktop Control Agent attached! Native control ready.' : 'Desktop Control Agent disconnected.', connected ? 'success' : 'warning');
   });
 
   socket.on('remote:input-preview', ({ event }) => {
