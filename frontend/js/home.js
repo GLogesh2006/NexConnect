@@ -5,6 +5,27 @@
 
 document.addEventListener('DOMContentLoaded', async () => {
   const socket = await window.RCSocket.ensureAndConnect();
+  const backendAlert = document.getElementById('backend-alert');
+  const backendForm = document.getElementById('backend-url-form');
+  const backendInput = document.getElementById('backend-url-input');
+
+  if (backendInput && window.API.getBaseUrl()) {
+    backendInput.value = window.API.getBaseUrl();
+  }
+  if (backendForm) {
+    backendForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = backendInput.value.trim();
+      window.API.setBaseUrl(val);
+      window.API.clearSession();
+      window.location.reload();
+    });
+  }
+
+  // Show honest warning if no real Socket.IO backend is reachable
+  if (!window.API.getToken() && backendAlert) {
+    backendAlert.classList.remove('hidden');
+  }
 
   const generatedCodeEl = document.getElementById('generated-code');
   const hostWaitDot = document.getElementById('host-wait-dot');

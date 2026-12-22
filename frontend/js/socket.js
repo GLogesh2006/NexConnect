@@ -12,14 +12,36 @@
     disconnect() {}
   };
 
+  function loadSocketScript(baseUrl) {
+    return new Promise((resolve) => {
+      if (typeof window.io !== 'undefined') return resolve(true);
+      const src = baseUrl
+        ? `${baseUrl}/socket.io/socket.io.js`
+        : 'https://cdn.socket.io/4.8.1/socket.io.min.js';
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = () => resolve(typeof window.io !== 'undefined');
+      s.onerror = () => resolve(false);
+      document.head.appendChild(s);
+    });
+  }
+
   const RCSocket = {
     async ensureAndConnect() {
+      const baseUrl = window.API.getBaseUrl();
+      if (typeof window.io === 'undefined' && baseUrl) {
+        await loadSocketScript(baseUrl);
+      }
       if (typeof window.io === 'undefined') {
-        this.updateBadge(false, 'UI Preview');
+        this.updateBadge(false, 'Backend Offline');
         return NOOP_SOCKET;
       }
       if (!window.API.getToken()) {
-        await window.API.ensureSession();
+        const ok = await window.API.ensureSession();
+        if (!ok) {
+          this.updateBadge(false, 'Backend Offline');
+          return NOOP_SOCKET;
+        }
       }
       return this.connect();
     },
@@ -28,19 +50,21 @@
       if (socket) return socket;
       const token = window.API.getToken();
       if (!token || typeof window.io === 'undefined') {
-        this.updateBadge(false, typeof window.io === 'undefined' ? 'UI Preview' : 'Disconnected');
+        this.updateBadge(false, 'Disconnected');
         return NOOP_SOCKET;
       }
 
       this.updateBadge(false, 'Connecting...');
-      socket = window.io({
+      const baseUrl = window.API.getBaseUrl();
+      const ioOpts = {
         auth: { token },
         transports: ['websocket', 'polling'],
         reconnection: true,
         reconnectionAttempts: Infinity,
         reconnectionDelay: 1000,
         reconnectionDelayMax: 5000
-      });
+      };
+      socket = baseUrl ? window.io(baseUrl, ioOpts) : window.io(ioOpts);
 
       socket.on('connect', () => {
         this.updateBadge(true);

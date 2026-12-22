@@ -10,6 +10,7 @@ function parseArgs() {
     dryRun: process.env.DRY_RUN === 'true',
     server: process.env.SERVER_URL || 'http://localhost:5000',
     session: process.env.SESSION_CODE || '',
+    token: process.env.AGENT_TOKEN || '',
     remoteId: process.env.DEVICE_REMOTE_ID || '',
     email: process.env.AGENT_EMAIL || '',
     password: process.env.AGENT_PASSWORD || ''
@@ -20,6 +21,7 @@ function parseArgs() {
     if (a === '--dry-run') parsed.dryRun = true;
     else if (a === '--server' && args[i + 1]) parsed.server = args[++i];
     else if (a === '--session' && args[i + 1]) parsed.session = args[++i];
+    else if (a === '--token' && args[i + 1]) parsed.token = args[++i];
     else if (a === '--remote-id' && args[i + 1]) parsed.remoteId = args[++i];
     else if (a === '--email' && args[i + 1]) parsed.email = args[++i];
   }
@@ -56,31 +58,40 @@ async function main() {
   console.log(`Mode:     ${config.dryRun ? 'DRY-RUN (safe simulation)' : 'LIVE OS CONTROL'}`);
   console.log('----------------------------------------------------');
 
-  const email = config.email || (await ask(rl, 'Account Email: '));
-  const password = config.password || (await ask(rl, 'Account Password: '));
   const sessionCode = config.session || (await ask(rl, 'Active Session Code (from Remote Page): '));
+  let authToken = config.token;
 
-  if (!email || !password || !sessionCode) {
-    console.error('Email, password, and active session code are required.');
-    rl.close();
-    process.exit(1);
-  }
-
-  let auth;
-  try {
-    auth = await login(config.server, email, password);
-    console.log(`Authenticated as ${auth.user.full_name} (${auth.user.email}).`);
-  } catch (err) {
-    console.error('Login failed:', err.message);
-    rl.close();
-    process.exit(1);
+  if (!authToken) {
+    const email = config.email || (await ask(rl, 'Account Email: '));
+    const password = config.password || (await ask(rl, 'Account Password: '));
+    if (!email || !password || !sessionCode) {
+      console.error('Session code and token (or email/password) are required.');
+      rl.close();
+      process.exit(1);
+    }
+    try {
+      const auth = await login(config.server, email, password);
+      authToken = auth.token;
+      console.log(`Authenticated as ${auth.user.full_name} (${auth.user.email}).`);
+    } catch (err) {
+      console.error('Login failed:', err.message);
+      rl.close();
+      process.exit(1);
+    }
+  } else {
+    if (!sessionCode) {
+      console.error('Active session code is required.');
+      rl.close();
+      process.exit(1);
+    }
+    console.log('Using scoped host session pairing token.');
   }
 
   const controller = new InputController({ dryRun: config.dryRun });
   await controller.init();
 
   const socket = io(config.server, {
-    auth: { token: auth.token },
+    auth: { token: authToken },
     transports: ['websocket', 'polling']
   });
 

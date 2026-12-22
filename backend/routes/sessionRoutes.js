@@ -39,5 +39,6 @@ router.post(
 );
 
 router.post('/:sessionCode/end', SessionController.endSession);
+router.post('/:sessionCode/agent-token', SessionController.createAgentToken);
 
 module.exports = router;

@@ -5,8 +5,15 @@
 (function () {
   const TOKEN_KEY = 'rc_auth_token';
   const USER_KEY = 'rc_auth_user';
-  const STORE_KEY = 'rc_local_workspace_v1';
   const BACKEND_URL_KEY = 'rc_backend_url';
+
+  // Allow configuring backend URL via ?backend=https://your-server.onrender.com
+  try {
+    const qp = new URLSearchParams(window.location.search).get('backend');
+    if (qp && /^https?:\/\//i.test(qp.trim())) {
+      localStorage.setItem(BACKEND_URL_KEY, qp.trim().replace(/\/$/, ''));
+    }
+  } catch { /* ignore */ }
 
   function genCode() {
     const p = () => Math.floor(100 + Math.random() * 900);
@@ -229,6 +236,14 @@
       return (localStorage.getItem(BACKEND_URL_KEY) || '').replace(/\/$/, '');
     },
 
+    setBaseUrl(url) {
+      if (url && /^https?:\/\//i.test(url.trim())) {
+        localStorage.setItem(BACKEND_URL_KEY, url.trim().replace(/\/$/, ''));
+      } else {
+        localStorage.removeItem(BACKEND_URL_KEY);
+      }
+    },
+
     getToken() {
       return localStorage.getItem(TOKEN_KEY) || '';
     },
@@ -300,17 +315,16 @@
         data = await res.json();
       }
 
-      // On static hosting (e.g. Vercel without Node.js backend), use browser-local store cleanly
+      // On static hosting (e.g. Vercel without a configured Node.js backend), fail honestly instead of faking sessions
       if (res.status === 404 && !contentType.includes('application/json')) {
-        return handleLocalFallback(method, path, rawBody);
+        const err = new Error('Backend server is not connected. Configure a live Node.js backend URL or run locally on http://localhost:5000.');
+        err.status = 404;
+        err.isStaticHost = true;
+        throw err;
       }
 
       if (res.status === 401) {
         this.clearSession();
-        // If localhost backend is running without a logged-in token, fall back gracefully instead of crashing UI
-        if (!token) {
-          return handleLocalFallback(method, path, rawBody);
-        }
       }
 
       if (!res.ok) {

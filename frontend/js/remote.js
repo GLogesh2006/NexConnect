@@ -44,6 +44,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const placeholderDesc = document.getElementById('placeholder-desc');
   const startVoiceBtn = document.getElementById('start-voice-btn');
   const muteInlineBtn = document.getElementById('mute-inline-btn');
+  const enableAudioBtn = document.getElementById('enable-audio-btn');
   const endVoiceInlineBtn = document.getElementById('end-voice-inline-btn');
   const remoteAudioEl = document.getElementById('inline-remote-audio');
 
@@ -92,16 +93,26 @@ document.addEventListener('DOMContentLoaded', async () => {
       remoteAudioEl.srcObject = stream;
       remoteAudioEl.muted = false;
       remoteAudioEl.volume = 1;
-      remoteAudioEl.play().catch(() => {});
-      setVoiceActiveUI(true);
+      remoteAudioEl.play().then(() => {
+        if (enableAudioBtn) enableAudioBtn.classList.add('hidden');
+      }).catch(() => {
+        if (enableAudioBtn) enableAudioBtn.classList.remove('hidden');
+        window.UI.toast('Click "Enable Audio" to hear your peer.', 'warning');
+      });
     },
     onVoiceState(state) {
       if (state === 'connected') {
-        infoVoice.innerHTML = '<span class="badge badge-active">Voice Connected</span>';
-      } else if (state === 'connecting') {
+        setVoiceActiveUI(true);
+        setConnBadge('online', 'Connected');
+      } else if (state === 'connecting' || state === 'new') {
         infoVoice.innerHTML = '<span class="badge badge-ringing">Connecting Audio...</span>';
+      } else if (state === 'disconnected') {
+        infoVoice.innerHTML = '<span class="badge badge-pending">Reconnecting Audio...</span>';
       } else if (state === 'closed' || state === 'failed') {
         setVoiceActiveUI(false);
+        if (state === 'failed') {
+          window.UI.toast('Voice connection failed. Check network/TURN settings.', 'error');
+        }
       }
     }
   });
@@ -140,7 +151,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function setVoiceActiveUI(active) {
     if (active) {
-      infoVoice.innerHTML = '<span class="badge badge-active">In Voice Call</span>';
+      infoVoice.innerHTML = micMuted
+        ? '<span class="badge badge-pending">Voice Connected (Muted)</span>'
+        : '<span class="badge badge-active">Voice Connected</span>';
       startVoiceBtn.classList.add('hidden');
       muteInlineBtn.classList.remove('hidden');
       endVoiceInlineBtn.classList.remove('hidden');
@@ -148,6 +161,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       infoVoice.innerHTML = '<span class="badge badge-offline">Idle</span>';
       startVoiceBtn.classList.remove('hidden');
       muteInlineBtn.classList.add('hidden');
+      if (enableAudioBtn) enableAudioBtn.classList.add('hidden');
       endVoiceInlineBtn.classList.add('hidden');
       micMuted = false;
       muteInlineBtn.textContent = 'Mute Mic';
@@ -169,6 +183,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       infoRole.textContent = role === 'host' ? 'Host (Your Computer)' : 'Guest (Remote Viewer)';
       infoPeer.textContent = peerName || 'Waiting for peer to join...';
       agentCmdBox.textContent = `npm run agent -- --session ${currentSession.session_code}`;
+
+      if (role === 'host') {
+        try {
+          const ag = await window.API.post(`/api/sessions/${encodeURIComponent(currentSession.session_code)}/agent-token`, {});
+          const serverOrigin = window.API.getBaseUrl() || window.location.origin;
+          agentCmdBox.textContent = `npm run agent -- --server ${serverOrigin} --session ${currentSession.session_code} --token ${ag.agentToken}`;
+        } catch {
+          // keep fallback command
+        }
+      }
 
       disconnectBtn.classList.remove('hidden');
       shareBtn.disabled = false;
@@ -200,16 +224,16 @@ document.addEventListener('DOMContentLoaded', async () => {
           infoAgent.innerHTML = '<span class="badge badge-online">Agent Connected</span>';
         }
         if (ack.peerPresent) {
-          setConnBadge('online', 'Connected');
+          setConnBadge('busy', 'Peer Joined — Ready');
           if (role === 'host' && placeholderTitle) {
-            placeholderTitle.textContent = 'Peer Connected';
-            placeholderDesc.innerHTML = 'Your peer is connected. Click <strong>Start Sharing</strong> below to share your desktop screen.';
+            placeholderTitle.textContent = 'Peer Joined';
+            placeholderDesc.innerHTML = 'Your peer is in the session. Click <strong>Start Sharing</strong> below to share your desktop screen.';
           } else if (role === 'guest' && placeholderTitle) {
-            placeholderTitle.textContent = 'Connected to Host';
+            placeholderTitle.textContent = 'Joined Session';
             placeholderDesc.innerHTML = 'Waiting for the host to click <strong>Start Sharing</strong> their screen...';
           }
         } else {
-          setConnBadge('busy', role === 'host' ? 'Connecting... (Waiting for Peer)' : 'Connecting... (Waiting for Host)');
+          setConnBadge('busy', role === 'host' ? 'Waiting for peer' : 'Connecting to Host...');
         }
       });
 
@@ -586,7 +610,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     micMuted = !micMuted;
     rtc.setMicMuted(micMuted);
     muteInlineBtn.textContent = micMuted ? 'Unmute Mic' : 'Mute Mic';
+    setVoiceActiveUI(true);
   });
+
+  if (enableAudioBtn) {
+    enableAudioBtn.addEventListener('click', () => {
+      remoteAudioEl.muted = false;
+      remoteAudioEl.play().then(() => {
+        enableAudioBtn.classList.add('hidden');
+        window.UI.toast('Audio playback enabled.', 'success');
+      }).catch((err) => {
+        window.UI.toast(`Could not play audio: ${err.message}`, 'error');
+      });
+    });
+  }
 
   endVoiceInlineBtn.addEventListener('click', () => {
     socket.emit('voice:call-end', {

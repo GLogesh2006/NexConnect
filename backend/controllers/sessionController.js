@@ -1,6 +1,11 @@
+const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
 const SessionModel = require('../models/sessionModel');
 const DeviceModel = require('../models/deviceModel');
 const ActivityModel = require('../models/activityModel');
+const UserModel = require('../models/userModel');
+
+const JWT_SECRET = process.env.JWT_SECRET || 'dev_insecure_change_me_in_env';
 
 const SessionController = {
   async createSession(req, res, next) {
@@ -241,6 +246,42 @@ const SessionController = {
       return res.json({
         success: true,
         sessions
+      });
+    } catch (err) {
+      return next(err);
+    }
+  },
+
+  async createAgentToken(req, res, next) {
+    try {
+      const session = await SessionModel.findByCode(req.params.sessionCode);
+      if (!session) {
+        return res.status(404).json({ success: false, message: 'Session not found.' });
+      }
+      if (session.host_user_id !== req.user.id) {
+        return res.status(403).json({
+          success: false,
+          message: 'Only the host can generate a Desktop Agent pairing token.'
+        });
+      }
+
+      const jti = crypto.randomUUID();
+      const agentToken = jwt.sign(
+        { sub: req.user.id, email: req.user.email, jti, scope: 'agent', sessionCode: session.session_code },
+        JWT_SECRET,
+        { expiresIn: '2h' }
+      );
+      const decoded = jwt.decode(agentToken);
+      await UserModel.storeTokenSession({
+        userId: req.user.id,
+        jti,
+        expiresAt: new Date(decoded.exp * 1000)
+      });
+
+      return res.json({
+        success: true,
+        agentToken,
+        sessionCode: session.session_code
       });
     } catch (err) {
       return next(err);
