@@ -1,40 +1,10 @@
 /* ============================================================================
-   NexConnect — Two-Option Home Page Controller
+   NexConnect — Zero-Backend PeerJS Home Page Controller
    1. Generate Code ID   2. Write Code ID
    ============================================================================ */
 
-document.addEventListener('DOMContentLoaded', async () => {
-  const socket = await window.RCSocket.ensureAndConnect();
-  const backendAlert = document.getElementById('backend-alert');
-  const backendForm = document.getElementById('backend-url-form');
-  const backendInput = document.getElementById('backend-url-input');
-
-  if (backendInput && window.API.getBaseUrl()) {
-    backendInput.value = window.API.getBaseUrl();
-  }
-  if (backendForm) {
-    backendForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const val = backendInput.value.trim();
-      if (window.location.protocol === 'https:' && /^http:\/\//i.test(val)) {
-        window.UI.toast(
-          'Browser blocks http:// inside an https:// site. Open http://localhost:5000 directly in your address bar, or enter an https:// backend URL (e.g. Render).',
-          'error',
-          6000
-        );
-        return;
-      }
-      window.API.setBaseUrl(val);
-      window.API.clearSession();
-      window.location.reload();
-    });
-  }
-
-  // Show honest warning if no real Socket.IO backend is reachable
-  if (!window.API.getToken() && backendAlert) {
-    backendAlert.classList.remove('hidden');
-  }
-
+document.addEventListener('DOMContentLoaded', () => {
+  const statusBadge = document.getElementById('socket-status');
   const generatedCodeEl = document.getElementById('generated-code');
   const hostWaitDot = document.getElementById('host-wait-dot');
   const hostWaitText = document.getElementById('host-wait-text');
@@ -49,7 +19,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   const guestStatusText = document.getElementById('guest-status-text');
   const connectBtn = document.getElementById('connect-code-btn');
 
+  let activePeer = null;
   let activeHostedCode = null;
+  let pendingGuestConn = null;
+
+  function setOnlineBadge(online, text) {
+    if (!statusBadge) return;
+    statusBadge.className = online ? 'badge badge-online' : 'badge badge-offline';
+    statusBadge.innerHTML = `<span class="status-dot ${online ? 'online' : 'offline'}"></span>${window.UI.escapeHtml(text)}`;
+  }
 
   function setHostWaiting(state, text) {
     hostWaitDot.className = `status-dot ${state}`;
@@ -61,28 +39,123 @@ document.addEventListener('DOMContentLoaded', async () => {
     guestStatusText.textContent = text;
   }
 
-  // Option 1: Generate Code ID
-  generateBtn.addEventListener('click', async () => {
+  function initStandbyPeer() {
+    if (activePeer && !activePeer.destroyed) return;
+    setOnlineBadge(false, 'Connecting...');
+    try {
+      activePeer = window.NXPeer.createPeer(undefined, {
+        onOpen() {
+          setOnlineBadge(true, 'Online');
+        },
+        onDisconnected() {
+          setOnlineBadge(false, 'Reconnecting...');
+        },
+        onError(err) {
+          if (err?.type === 'network' || err?.type === 'server-error') {
+            setOnlineBadge(false, 'Reconnecting...');
+            setTimeout(() => initStandbyPeer(), 2500);
+          }
+        }
+      });
+    } catch (err) {
+      setOnlineBadge(false, 'Offline');
+      window.UI.toast(err.message, 'error');
+    }
+  }
+
+  initStandbyPeer();
+
+  // Option 1: Generate Code ID (registers nexconnect-<9digits> with PeerJS)
+  generateBtn.addEventListener('click', () => {
     generateBtn.disabled = true;
     generateBtn.textContent = 'Generating...';
-    try {
-      const res = await window.API.post('/api/sessions/create', {});
-      activeHostedCode = res.session.session_code;
-      generatedCodeEl.textContent = activeHostedCode;
-      copyBtn.disabled = false;
-      startSessionBtn.disabled = false;
-      setHostWaiting('busy', 'Waiting for another connection...');
+    setHostWaiting('busy', 'Registering Code ID...');
 
-      // Join the session room right away so incoming requests arrive immediately
-      socket.emit('session:join-room', { sessionCode: activeHostedCode, role: 'host' });
-      window.UI.toast(`Code ID ${activeHostedCode} generated. Share it with your peer.`, 'success');
+    if (activePeer && !activePeer.destroyed) {
+      activePeer.destroy();
+    }
+
+    const code = window.NXPeer.generateCode();
+    const hostId = window.NXPeer.hostPeerId(code);
+
+    try {
+      activePeer = window.NXPeer.createPeer(hostId, {
+        onOpen() {
+          activeHostedCode = code;
+          generatedCodeEl.textContent = code;
+          copyBtn.disabled = false;
+          startSessionBtn.disabled = false;
+          generateBtn.disabled = false;
+          generateBtn.textContent = 'Generate Code ID';
+          setOnlineBadge(true, 'Online');
+          setHostWaiting('busy', 'Waiting for another connection...');
+          window.UI.toast(`Code ID ${code} ready! Share it with your peer.`, 'success');
+        },
+        onDisconnected() {
+          setOnlineBadge(false, 'Reconnecting...');
+        },
+        onConnection(conn) {
+          conn.on('data', (msg) => {
+            if (!msg || typeof msg !== 'object') return;
+            if (msg.type === 'connect-request') {
+              pendingGuestConn = conn;
+              showHostPermissionModal(code, msg.guestLabel || 'Remote Peer', conn);
+            }
+          });
+        },
+        onError(err) {
+          generateBtn.disabled = false;
+          generateBtn.textContent = 'Generate Code ID';
+          if (err?.type === 'unavailable-id') {
+            // Retry with a new random code automatically
+            setTimeout(() => generateBtn.click(), 200);
+            return;
+          }
+          setHostWaiting('offline', 'Connection error — please try again');
+          window.UI.toast(err?.message || 'Could not register Code ID.', 'error');
+        }
+      });
     } catch (err) {
-      window.UI.toast(err.message || 'Could not generate Code ID.', 'error');
-    } finally {
       generateBtn.disabled = false;
       generateBtn.textContent = 'Generate Code ID';
+      window.UI.toast(err.message, 'error');
     }
   });
+
+  function showHostPermissionModal(code, guestLabel, conn) {
+    const modal = document.getElementById('home-perm-modal');
+    document.getElementById('home-perm-guest').textContent = guestLabel;
+    document.getElementById('home-perm-code').textContent = code;
+    modal.classList.remove('hidden');
+    setHostWaiting('online', `${guestLabel} wants to connect`);
+
+    document.getElementById('home-perm-accept').onclick = () => {
+      const unlockControl = document.getElementById('home-perm-control').checked;
+      modal.classList.add('hidden');
+      try {
+        conn.send({
+          type: 'connect-accepted',
+          sessionCode: code,
+          controlUnlocked: unlockControl
+        });
+      } catch { /* ignore */ }
+      setTimeout(() => {
+        if (activePeer && !activePeer.destroyed) activePeer.destroy();
+        window.location.href = `/remote.html?session=${encodeURIComponent(code)}&role=host&approved=1&ctrl=${unlockControl ? '1' : '0'}`;
+      }, 250);
+    };
+
+    document.getElementById('home-perm-reject').onclick = () => {
+      modal.classList.add('hidden');
+      try {
+        conn.send({ type: 'connect-rejected' });
+        setTimeout(() => conn.close(), 150);
+      } catch { /* ignore */ }
+      pendingGuestConn = null;
+      setHostWaiting('busy', 'Waiting for another connection...');
+      window.UI.toast('Connection request rejected.', 'info');
+    };
+  }
 
   copyBtn.addEventListener('click', () => {
     if (!activeHostedCode) return;
@@ -91,66 +164,97 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   startSessionBtn.addEventListener('click', () => {
     if (!activeHostedCode) return;
-    window.location.href = `/remote.html?session=${encodeURIComponent(activeHostedCode)}`;
+    if (activePeer && !activePeer.destroyed) activePeer.destroy();
+    window.location.href = `/remote.html?session=${encodeURIComponent(activeHostedCode)}&role=host`;
   });
 
-  // Handle incoming connection request while host is on Home page
-  socket.on('session:permission-request', (req) => {
-    const modal = document.getElementById('home-perm-modal');
-    document.getElementById('home-perm-guest').textContent = req.guestName || 'A user';
-    document.getElementById('home-perm-code').textContent = req.sessionCode;
-    modal.classList.remove('hidden');
-
-    setHostWaiting('online', `${req.guestName || 'Peer'} is requesting to connect`);
-
-    document.getElementById('home-perm-accept').onclick = () => {
-      const grantControl = document.getElementById('home-perm-control').checked;
-      modal.classList.add('hidden');
-      socket.emit('session:permission-response', {
-        sessionCode: req.sessionCode,
-        approved: true,
-        grantControl
-      });
-      window.location.href = `/remote.html?session=${encodeURIComponent(req.sessionCode)}`;
-    };
-
-    document.getElementById('home-perm-reject').onclick = () => {
-      modal.classList.add('hidden');
-      socket.emit('session:permission-response', {
-        sessionCode: req.sessionCode,
-        approved: false,
-        grantControl: false
-      });
-      setHostWaiting('busy', 'Waiting for another connection...');
-      window.UI.toast('Connection request rejected.', 'info');
-    };
-  });
-
-  // Option 2: Write Code ID & Connect
-  connectForm.addEventListener('submit', async (e) => {
+  // Option 2: Write Code ID & Connect (accepts with or without hyphens)
+  connectForm.addEventListener('submit', (e) => {
     e.preventDefault();
     peerCodeError.textContent = '';
 
-    const raw = peerCodeInput.value.trim().toUpperCase();
-    if (!/^[A-Z0-9-]{5,24}$/.test(raw)) {
-      peerCodeError.textContent = 'Please enter a valid Code ID (e.g. 482-910-374).';
+    const digits = window.NXPeer.normalizeDigits(peerCodeInput.value);
+    if (digits.length !== 9) {
+      peerCodeError.textContent = 'Please enter a valid 9-digit Code ID (e.g. 839-568-224 or 839568224).';
       return;
     }
 
+    const formatted = window.NXPeer.formatCode(digits);
+    const targetHostId = window.NXPeer.hostPeerId(digits);
+
     connectBtn.disabled = true;
     connectBtn.textContent = 'Connecting...';
-    setGuestStatus('busy', 'Connecting — sending request to host...');
+    setGuestStatus('busy', 'Connecting to host...');
 
-    try {
-      const res = await window.API.post('/api/sessions/join', { sessionCode: raw });
-      const code = res.session.session_code;
-      setGuestStatus('online', 'Connected! Opening session...');
-      window.location.href = `/remote.html?session=${encodeURIComponent(code)}`;
-    } catch (err) {
-      setGuestStatus('offline', 'Disconnected — check the Code ID and try again');
-      peerCodeError.textContent = err.message || 'Could not find an active session for that Code ID.';
-      connectBtn.disabled = false;
-      connectBtn.textContent = 'Connect';
+    const startConnect = () => {
+      const conn = activePeer.connect(targetHostId, { reliable: true });
+      let settled = false;
+
+      const failTimer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        connectBtn.disabled = false;
+        connectBtn.textContent = 'Connect';
+        setGuestStatus('offline', 'Host did not respond — check the Code ID and ensure Host is online');
+        peerCodeError.textContent = 'Could not reach that Code ID. Ask the Host to keep their page open.';
+      }, 10000);
+
+      conn.on('open', () => {
+        conn.send({
+          type: 'connect-request',
+          guestLabel: 'Remote Peer',
+          sessionCode: formatted
+        });
+        setGuestStatus('busy', 'Request sent — waiting for Host to accept...');
+      });
+
+      conn.on('data', (msg) => {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'connect-accepted') {
+          settled = true;
+          clearTimeout(failTimer);
+          setGuestStatus('online', 'Accepted! Opening session...');
+          setTimeout(() => {
+            if (activePeer && !activePeer.destroyed) activePeer.destroy();
+            window.location.href = `/remote.html?session=${encodeURIComponent(formatted)}&role=guest&approved=1&ctrl=${msg.controlUnlocked ? '1' : '0'}`;
+          }, 200);
+        } else if (msg.type === 'connect-rejected') {
+          settled = true;
+          clearTimeout(failTimer);
+          connectBtn.disabled = false;
+          connectBtn.textContent = 'Connect';
+          setGuestStatus('offline', 'Connection rejected by Host');
+          peerCodeError.textContent = 'The Host declined your connection request.';
+        }
+      });
+
+      conn.on('error', () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(failTimer);
+        connectBtn.disabled = false;
+        connectBtn.textContent = 'Connect';
+        setGuestStatus('offline', 'Disconnected — check the Code ID and try again');
+        peerCodeError.textContent = 'Could not connect to that Code ID.';
+      });
+    };
+
+    if (!activePeer || activePeer.destroyed || !activePeer.open) {
+      if (activePeer && !activePeer.destroyed) activePeer.destroy();
+      activePeer = window.NXPeer.createPeer(window.NXPeer.guestPeerId(digits), {
+        onOpen() {
+          setOnlineBadge(true, 'Online');
+          startConnect();
+        },
+        onError(err) {
+          connectBtn.disabled = false;
+          connectBtn.textContent = 'Connect';
+          setGuestStatus('offline', 'Disconnected — could not reach PeerJS signaling');
+          peerCodeError.textContent = err?.message || 'Signaling connection error.';
+        }
+      });
+    } else {
+      startConnect();
     }
   });
 });

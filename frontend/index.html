@@ -142,17 +142,6 @@
   </header>
 
   <main class="nx-main">
-    <div id="backend-alert" class="hidden" style="background:#252525;border:1px solid #F59E0B;border-radius:14px;padding:16px 20px;margin-bottom:24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
-      <div>
-        <strong style="color:#F5F3EF;">Real-Time Server Not Connected</strong>
-        <p class="xs" style="color:#D8C3A5;margin-top:2px;">Vercel hosts static files only. Enter your live Node.js backend URL (e.g. Render/Railway) or run locally on <code>http://localhost:5000</code>.</p>
-      </div>
-      <form id="backend-url-form" style="display:flex;gap:8px;flex-wrap:wrap;">
-        <input id="backend-url-input" type="url" class="form-control mono" placeholder="https://your-backend.onrender.com" style="width:270px;padding:8px 12px;font-size:0.82rem;" />
-        <button type="submit" class="btn btn-primary btn-sm">Save Server</button>
-      </form>
-    </div>
-
     <section class="nx-hero">
       <h1>Instant Remote Desktop &amp; <span style="color:#FF2E93;">Voice</span></h1>
       <p>Share your screen, grant secure remote control, and talk in real time. Choose one of the two options below to begin.</p>
@@ -252,11 +241,9 @@
   </div>
 
   <div id="toast-container"></div>
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/config.js"></script>
-  <script src="/js/api.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="/js/ui.js"></script>
-  <script src="/js/socket.js"></script>
+  <script src="/js/peer-client.js"></script>
   <script src="/js/home.js"></script>
 </body>
 </html>

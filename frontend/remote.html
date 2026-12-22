@@ -140,10 +140,10 @@
         <div class="glass-card card-pad-sm">
           <h3 class="card-title" style="font-size:0.95rem;margin-bottom:8px;">Desktop Control Agent</h3>
           <p class="xs muted" style="margin-bottom:10px;">
-            Run this on the host PC to allow real mouse &amp; keyboard control when approved:
+            Run the optional local agent on the host PC to execute real mouse &amp; keyboard control when Unlocked:
           </p>
-          <div style="background:#17191D;border:1px solid rgba(216,195,165,0.2);border-radius:10px;padding:10px 12px;font-size:0.75rem;overflow-x:auto;color:#F5F3EF;" class="mono" id="agent-cmd-box">
-            npm run agent -- --session &lt;CODE&gt;
+          <div style="background:#0B132B;border:1px solid rgba(255,255,255,0.2);border-radius:10px;padding:10px 12px;font-size:0.75rem;overflow-x:auto;color:#FFFFFF;" class="mono" id="agent-cmd-box">
+            python desktop-agent/local-agent.py --session &lt;CODE&gt;
           </div>
           <button class="btn btn-glass btn-sm" style="width:100%;margin-top:10px;" id="copy-agent-cmd" type="button">Copy Agent Command</button>
         </div>
@@ -186,12 +186,9 @@
   </div>
 
   <div id="toast-container"></div>
-  <script src="/socket.io/socket.io.js"></script>
-  <script src="/js/config.js"></script>
-  <script src="/js/api.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="/js/ui.js"></script>
-  <script src="/js/socket.js"></script>
-  <script src="/js/webrtc.js"></script>
+  <script src="/js/peer-client.js"></script>
   <script src="/js/remote.js"></script>
 </body>
 </html>
