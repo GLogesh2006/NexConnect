@@ -49,6 +49,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       renderRecentSessions(sessionsRes.sessions || []);
       renderActivity(statsRes.recentActivity || []);
     } catch (err) {
+      if (err.isStaticHost || err.status === 401) {
+        renderMyDevices([]);
+        renderOnlinePeers([]);
+        renderRecentSessions([]);
+        renderActivity([]);
+        return;
+      }
       window.UI.toast(err.message || 'Failed to load dashboard data.', 'error');
     }
   }

@@ -69,6 +69,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         `).join('');
       }
     } catch (err) {
+      if (err.isStaticHost || err.status === 401) {
+        document.getElementById('sessions-history-body').innerHTML = `<tr><td colspan="8" style="text-align:center;padding:28px;" class="muted small">No remote desktop sessions recorded yet.</td></tr>`;
+        document.getElementById('calls-history-body').innerHTML = `<tr><td colspan="6" style="text-align:center;padding:28px;" class="muted small">No voice calls recorded yet.</td></tr>`;
+        return;
+      }
       window.UI.toast(err.message, 'error');
     }
   }

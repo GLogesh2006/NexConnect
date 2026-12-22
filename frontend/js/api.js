@@ -53,6 +53,14 @@
         data = await res.json();
       }
 
+      // Detect static hosting (e.g. Vercel) where /api/* is not served by Node.js
+      if (res.status === 404 && !contentType.includes('application/json')) {
+        const err = new Error('Backend API is not connected on this static host.');
+        err.status = 404;
+        err.isStaticHost = true;
+        throw err;
+      }
+
       if (res.status === 401) {
         this.clearSession();
       }

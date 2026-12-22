@@ -131,6 +131,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
       });
     } catch (err) {
+      if (err.isStaticHost || err.status === 401) {
+        document.getElementById('files-table-body').innerHTML = `<tr><td colspan="7" style="text-align:center;padding:28px;" class="muted small">No files transferred yet.</td></tr>`;
+        return;
+      }
       window.UI.toast(err.message, 'error');
     }
   }

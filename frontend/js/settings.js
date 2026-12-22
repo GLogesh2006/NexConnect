@@ -41,6 +41,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         `).join('');
       }
     } catch (err) {
+      if (err.isStaticHost || err.status === 401) {
+        document.getElementById('profile-display-name').textContent = 'Workspace User';
+        document.getElementById('profile-display-email').textContent = 'Static Preview Mode (connect Node.js + MySQL backend for persistence)';
+        document.getElementById('settings-activity-list').innerHTML = `<p class="small muted">Connect backend server to view security logs.</p>`;
+        return;
+      }
       window.UI.toast(err.message, 'error');
     }
   }
@@ -62,7 +68,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       window.UI.toast('Profile and security settings saved.', 'success');
       loadProfile();
     } catch (err) {
-      window.UI.toast(err.message, 'error');
+      window.UI.toast(err.isStaticHost ? 'Connect Node.js + MySQL backend to save profile changes.' : err.message, err.isStaticHost ? 'warning' : 'error');
     }
   });
 
@@ -83,7 +89,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       window.UI.toast('Password updated securely with bcrypt.', 'success');
       loadProfile();
     } catch (err) {
-      window.UI.toast(err.message, 'error');
+      window.UI.toast(err.isStaticHost ? 'Connect Node.js + MySQL backend to update password.' : err.message, err.isStaticHost ? 'warning' : 'error');
     }
   });
 

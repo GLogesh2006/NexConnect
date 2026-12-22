@@ -250,11 +250,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         }));
       });
     } catch (err) {
+      if (err.isStaticHost || err.status === 401) {
+        document.getElementById('voice-peers-list').innerHTML = `<div class="empty-state" style="padding:18px;"><p>Connect backend server for live peers.</p></div>`;
+        return;
+      }
       window.UI.toast(err.message, 'error');
     }
-  }
-
-  async function loadCallHistory() {
     try {
       const res = await window.API.get('/api/calls/history?limit=30');
       const calls = res.calls || [];
@@ -276,11 +277,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         `;
       }).join('');
     } catch (err) {
+      if (err.isStaticHost || err.status === 401) {
+        document.getElementById('call-history-body').innerHTML = `<tr><td colspan="5" style="text-align:center;padding:22px;" class="muted small">No voice calls logged yet.</td></tr>`;
+        return;
+      }
       window.UI.toast(err.message, 'error');
     }
-  }
-
-  document.getElementById('refresh-peers-btn').addEventListener('click', loadPeers);
 
   await Promise.all([loadPeers(), loadCallHistory()]);
 

@@ -5,11 +5,21 @@
 (function () {
   let socket = null;
 
+  const NOOP_SOCKET = {
+    connected: false,
+    on() {},
+    emit() {},
+    disconnect() {}
+  };
+
   const RCSocket = {
     connect() {
       if (socket) return socket;
       const token = window.API.getToken();
-      if (!token || typeof window.io === 'undefined') return null;
+      if (!token || typeof window.io === 'undefined') {
+        this.updateBadge(false, typeof window.io === 'undefined' ? 'UI Preview' : 'Local Mode');
+        return NOOP_SOCKET;
+      }
 
       socket = window.io({
         auth: { token },
@@ -72,7 +82,7 @@
       return socket || this.connect();
     },
 
-    updateBadge(online) {
+    updateBadge(online, offlineLabel = 'Offline') {
       const badge = document.getElementById('socket-status');
       if (!badge) return;
       if (online) {
@@ -80,7 +90,7 @@
         badge.innerHTML = '<span class="status-dot online"></span>Connected';
       } else {
         badge.className = 'badge badge-offline';
-        badge.innerHTML = '<span class="status-dot offline"></span>Offline';
+        badge.innerHTML = `<span class="status-dot offline"></span>${window.UI.escapeHtml(offlineLabel)}`;
       }
     },
 
