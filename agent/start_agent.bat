@@ -13,7 +13,7 @@ if %ERRORLEVEL%==0 (
     echo Checking Python dependencies...
     python -m pip install --quiet -r requirements.txt
     echo Starting Python pyautogui agent...
-    echo Desktop Control Agent is RUNNING on ws://localhost:9001
+    echo Agent RUNNING on ws://127.0.0.1:9001
     python agent.py
     pause
     exit /b 0
