@@ -27,7 +27,7 @@ const PORT = Number(process.env.PORT || 5000);
 const HOST = process.env.HOST || '0.0.0.0';
 const FRONTEND_DIR = path.resolve(__dirname, '..', 'frontend');
 
-const allowedOrigins = (process.env.CORS_ORIGIN || `http://localhost:${PORT}`)
+const allowedOrigins = (process.env.CORS_ORIGIN || `http://localhost:${PORT},https://logu02.vercel.app`)
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);

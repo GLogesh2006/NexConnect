@@ -233,7 +233,9 @@
 
   const API = {
     getBaseUrl() {
-      return (localStorage.getItem(BACKEND_URL_KEY) || '').replace(/\/$/, '');
+      const envUrl = (window.NEXCONNECT_BACKEND_URL || '').trim();
+      const storedUrl = (localStorage.getItem(BACKEND_URL_KEY) || '').trim();
+      return (storedUrl || envUrl).replace(/\/$/, '');
     },
 
     setBaseUrl(url) {

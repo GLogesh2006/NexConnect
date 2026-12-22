@@ -45,7 +45,10 @@ const SessionModel = {
   },
 
   async findByCode(sessionCode) {
-    const normalized = String(sessionCode || '').trim().toUpperCase().replace(/\s+/g, '-');
+    let normalized = String(sessionCode || '').trim().toUpperCase().replace(/\s+/g, '-');
+    if (/^\d{9}$/.test(normalized)) {
+      normalized = `${normalized.slice(0, 3)}-${normalized.slice(3, 6)}-${normalized.slice(6, 9)}`;
+    }
     const rows = await query(
       `SELECT s.*,
               hu.full_name AS host_name, hu.email AS host_email,

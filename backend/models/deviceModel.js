@@ -60,7 +60,10 @@ const DeviceModel = {
   },
 
   async findByRemoteId(remoteId) {
-    const normalized = String(remoteId || '').trim().toUpperCase().replace(/\s+/g, '-');
+    let normalized = String(remoteId || '').trim().toUpperCase().replace(/\s+/g, '-');
+    if (/^\d{9}$/.test(normalized)) {
+      normalized = `${normalized.slice(0, 3)}-${normalized.slice(3, 6)}-${normalized.slice(6, 9)}`;
+    }
     const rows = await query(
       `SELECT d.id, d.user_id, d.device_name, d.remote_id, d.platform, d.status,
               d.last_seen_at, d.created_at, u.full_name AS owner_name, u.email AS owner_email,

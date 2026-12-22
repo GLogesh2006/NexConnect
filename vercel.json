@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "",
+  "buildCommand": "node -e \"const fs=require('fs');const u=(process.env.BACKEND_URL||process.env.NEXT_PUBLIC_BACKEND_URL||'').trim().replace(/\\/$/,'');fs.writeFileSync('frontend/js/config.js','window.NEXCONNECT_BACKEND_URL='+JSON.stringify(u)+';\\n');\"",
   "outputDirectory": "frontend",
   "headers": [
     {
