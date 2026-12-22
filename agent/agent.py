@@ -1,5 +1,5 @@
 """
-NexConnect Windows Desktop Control Agent (ws://localhost:9001)
+NexConnect Windows Desktop Control Agent (ws://127.0.0.1:9001)
 Listens for authorized remote-control events forwarded by the Host browser
 and executes real OS mouse & keyboard actions via pyautogui.
 """
@@ -37,7 +37,7 @@ KEY_MAP = {
 
 
 def execute_input(event: dict):
-    t = event.get("type")
+    act = event.get("action") or event.get("type")
     x = max(0.0, min(1.0, float(event.get("x", 0))))
     y = max(0.0, min(1.0, float(event.get("y", 0))))
     px = int(x * (SCREEN_W - 1))
@@ -45,22 +45,30 @@ def execute_input(event: dict):
     btn_map = {0: "left", 1: "middle", 2: "right", "left": "left", "middle": "middle", "right": "right"}
     btn = btn_map.get(event.get("button"), "left")
 
-    if t == "mousemove":
+    if act in ("move", "mousemove"):
         pyautogui.moveTo(px, py)
-    elif t == "mousedown":
+    elif act == "click":
+        pyautogui.click(px, py, button=btn)
+    elif act == "rightclick":
+        pyautogui.rightClick(px, py)
+    elif act == "mousedown":
         pyautogui.mouseDown(x=px, y=py, button=btn)
-    elif t == "mouseup":
+    elif act == "mouseup":
         pyautogui.mouseUp(x=px, y=py, button=btn)
-    elif t == "dblclick":
+    elif act == "dblclick":
         pyautogui.doubleClick(x=px, y=py)
-    elif t == "wheel":
+    elif act in ("scroll", "wheel"):
         delta_y = int(-float(event.get("deltaY", 0)))
         delta_x = int(float(event.get("deltaX", 0)))
         if delta_y != 0:
             pyautogui.scroll(delta_y)
         if delta_x != 0 and hasattr(pyautogui, "hscroll"):
             pyautogui.hscroll(delta_x)
-    elif t == "keydown":
+    elif act == "type":
+        text = str(event.get("text", ""))
+        if text:
+            pyautogui.write(text)
+    elif act == "keydown":
         key = event.get("key", "")
         mods = []
         if event.get("ctrlKey"):
@@ -80,21 +88,24 @@ def execute_input(event: dict):
             pyautogui.write(key)
         elif key in KEY_MAP:
             pyautogui.keyDown(KEY_MAP[key])
-    elif t == "keyup":
+    elif act == "keyup":
         key = event.get("key", "")
         if key in KEY_MAP:
             pyautogui.keyUp(KEY_MAP[key])
 
 
 async def handle_client(ws):
-    print("[NexConnect Agent] Host browser attached on ws://localhost:9001")
+    print("[NexConnect Agent] Host browser attached on ws://127.0.0.1:9001")
     try:
         async for raw in ws:
             msg = json.loads(raw)
-            if msg.get("type") == "hello":
+            t = msg.get("type")
+            if t == "hello":
                 print(f"[NexConnect Agent] Paired with session {msg.get('sessionCode')}")
                 await ws.send(json.dumps({"type": "attached", "screen": {"width": SCREEN_W, "height": SCREEN_H}}))
-            elif msg.get("type") == "input" and isinstance(msg.get("event"), dict):
+            elif t == "control":
+                execute_input(msg)
+            elif t == "input" and isinstance(msg.get("event"), dict):
                 execute_input(msg["event"])
     except websockets.ConnectionClosed:
         print("[NexConnect Agent] Host browser detached.")
@@ -102,11 +113,10 @@ async def handle_client(ws):
 
 async def main():
     print("====================================================")
-    print("  NexConnect Windows Desktop Control Agent (9001)   ")
+    print("  Desktop Control Agent is RUNNING on ws://localhost:9001")
     print("====================================================")
     print(f"Screen resolution: {SCREEN_W}x{SCREEN_H}")
-    print("Listening on ws://localhost:9001 ...")
-    async with websockets.serve(handle_client, "127.0.0.1", 9001):
+    async with websockets.serve(handle_client, "127.0.0.1", 9001, origins=None):
         await asyncio.Future()
 
 

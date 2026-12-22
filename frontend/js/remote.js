@@ -60,6 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const infoAgent = document.getElementById('info-agent');
   const agentCmdBox = document.getElementById('agent-cmd-box');
   const guestControlBanner = document.getElementById('guest-control-banner');
+  const agentMissingBanner = document.getElementById('agent-missing-banner');
   const guestControlAction = document.getElementById('guest-control-action');
   const bannerStopControlBtn = document.getElementById('banner-stop-control-btn');
   const controlActivityLog = document.getElementById('control-activity-log');
@@ -94,14 +95,19 @@ document.addEventListener('DOMContentLoaded', () => {
       toggleControlBtn.disabled = false;
       stopControlBtn.classList.toggle('hidden', !controlUnlocked);
       requestControlBtn.classList.add('hidden');
+      if (agentMissingBanner) {
+        agentMissingBanner.classList.toggle('hidden', !(controlUnlocked && !localAgentAttached && !window.nexDesktop?.isElectron));
+      }
     } else if (role === 'guest' && connected) {
       toggleControlBtn.disabled = true;
       stopControlBtn.classList.add('hidden');
       requestControlBtn.classList.toggle('hidden', controlUnlocked);
+      if (agentMissingBanner) agentMissingBanner.classList.add('hidden');
     } else {
       toggleControlBtn.disabled = true;
       stopControlBtn.classList.add('hidden');
       requestControlBtn.classList.add('hidden');
+      if (agentMissingBanner) agentMissingBanner.classList.add('hidden');
     }
   }
 
@@ -137,6 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
         localAgentWs = ws;
         localAgentAttached = true;
         infoAgent.innerHTML = '<span class="badge badge-online">Attached</span>';
+        if (agentMissingBanner) agentMissingBanner.classList.add('hidden');
         ws.send(JSON.stringify({ type: 'hello', sessionCode }));
         window.UI.toast('Desktop Control Agent attached!', 'success');
       };
@@ -145,6 +152,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (localAgentAttached) {
           localAgentAttached = false;
           infoAgent.innerHTML = '<span class="badge badge-offline">Not Attached</span>';
+          updateControlUI();
         }
         if (!agentRetryTimer && role === 'host') {
           agentRetryTimer = setTimeout(() => {
@@ -165,21 +173,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function describeInputEvent(ev) {
     if (!ev) return 'Input';
+    const act = ev.action || ev.type;
     const pctX = ev.x !== undefined ? `${Math.round(ev.x * 100)}%` : '';
     const pctY = ev.y !== undefined ? `${Math.round(ev.y * 100)}%` : '';
     const coords = pctX && pctY ? ` (${pctX}, ${pctY})` : '';
-    if (ev.type === 'mousemove') return `Mouse Move${coords}`;
-    if (ev.type === 'mousedown') return `${ev.button === 2 ? 'Right Click' : (ev.button === 1 ? 'Middle Click' : 'Left Click')}${coords}`;
-    if (ev.type === 'mouseup') return `Mouse Release${coords}`;
-    if (ev.type === 'dblclick') return `Double Click${coords}`;
-    if (ev.type === 'wheel') return (Number(ev.deltaY) || 0) >= 0 ? 'Scroll Down' : 'Scroll Up';
-    if (ev.type === 'keydown') return ev.key && ev.key.length === 1 && !ev.ctrlKey && !ev.altKey ? 'Typing...' : `Key Press: ${ev.key || ''}`;
-    if (ev.type === 'keyup') return `Key Release: ${ev.key || ''}`;
-    return ev.type;
+    if (act === 'move' || act === 'mousemove') return `Mouse Move${coords}`;
+    if (act === 'click') return `Left Click${coords}`;
+    if (act === 'rightclick') return `Right Click${coords}`;
+    if (act === 'mousedown') return `${ev.button === 2 ? 'Right Click' : (ev.button === 1 ? 'Middle Click' : 'Left Click')}${coords}`;
+    if (act === 'mouseup') return `Mouse Release${coords}`;
+    if (act === 'dblclick') return `Double Click${coords}`;
+    if (act === 'scroll' || act === 'wheel') return (Number(ev.deltaY) || 0) >= 0 ? 'Scroll Down' : 'Scroll Up';
+    if (act === 'keydown') return ev.key && ev.key.length === 1 && !ev.ctrlKey && !ev.altKey ? 'Typing...' : `Key Press: ${ev.key || ''}`;
+    if (act === 'keyup') return `Key Release: ${ev.key || ''}`;
+    return act;
   }
 
   function showHostControlActivity(ev) {
     if (role !== 'host' || !controlUnlocked || !ev) return;
+    const act = ev.action || ev.type;
     const label = describeInputEvent(ev);
     const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
@@ -193,7 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Log meaningful actions (clicks, double clicks, scroll, key presses) in the panel
-    if (controlActivityLog && ev.type !== 'mousemove' && ev.type !== 'mouseup' && ev.type !== 'keyup') {
+    if (controlActivityLog && act !== 'move' && act !== 'mousemove' && act !== 'mouseup' && act !== 'keyup') {
       if (controlActivityLog.textContent.includes('No remote input yet.')) {
         controlActivityLog.innerHTML = '';
       }
@@ -206,15 +218,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function forwardInputToLocalAgent(event) {
+  function forwardInputToLocalAgent(payload) {
     if (!controlUnlocked || role !== 'host') return;
-    showHostControlActivity(event);
+    showHostControlActivity(payload);
     if (window.nexDesktop?.isElectron) {
-      window.nexDesktop.sendInput(event);
+      window.nexDesktop.sendInput(payload);
       return;
     }
     if (localAgentWs && localAgentWs.readyState === WebSocket.OPEN) {
-      localAgentWs.send(JSON.stringify({ type: 'input', event }));
+      localAgentWs.send(JSON.stringify(payload));
+    } else if (agentMissingBanner) {
+      agentMissingBanner.classList.remove('hidden');
     }
   }
 
@@ -285,8 +299,13 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
+      if (msg.type === 'control' && role === 'host') {
+        forwardInputToLocalAgent(msg);
+        return;
+      }
+
       if (msg.type === 'remote-input' && role === 'host') {
-        forwardInputToLocalAgent(msg.event);
+        forwardInputToLocalAgent({ type: 'control', ...(msg.event || {}), action: msg.event?.type });
         return;
       }
 
@@ -747,55 +766,79 @@ document.addEventListener('DOMContentLoaded', () => {
     return { x, y };
   }
 
-  function emitRemoteInput(event) {
+  let lastGuestMoveAt = 0;
+  function emitRemoteInput(payload) {
     if (role !== 'guest' || !controlUnlocked) return;
-    sendData({ type: 'remote-input', event });
+    const msg = { type: 'control', ...payload };
+    if (msg.action === 'move') {
+      const now = Date.now();
+      if (now - lastGuestMoveAt < 18) return;
+      lastGuestMoveAt = now;
+    } else {
+      console.log('[Guest Control]', msg.action, msg);
+    }
+    sendData(msg);
   }
 
   videoEl.addEventListener('mousemove', (e) => {
     const coords = getNormalizedCoords(e);
-    if (coords) emitRemoteInput({ type: 'mousemove', x: coords.x, y: coords.y });
+    if (coords) emitRemoteInput({ action: 'move', x: coords.x, y: coords.y });
   });
   videoEl.addEventListener('mousedown', (e) => {
     const coords = getNormalizedCoords(e);
     if (!coords) return;
-    viewportEl.focus();
-    emitRemoteInput({ type: 'mousedown', x: coords.x, y: coords.y, button: e.button });
+    videoEl.focus();
+    emitRemoteInput({ action: 'mousedown', x: coords.x, y: coords.y, button: e.button });
   });
   videoEl.addEventListener('mouseup', (e) => {
     const coords = getNormalizedCoords(e);
-    if (coords) emitRemoteInput({ type: 'mouseup', x: coords.x, y: coords.y, button: e.button });
+    if (coords) emitRemoteInput({ action: 'mouseup', x: coords.x, y: coords.y, button: e.button });
+  });
+  videoEl.addEventListener('click', (e) => {
+    const coords = getNormalizedCoords(e);
+    if (!coords) return;
+    videoEl.focus();
+    emitRemoteInput({ action: 'click', x: coords.x, y: coords.y, button: e.button });
   });
   videoEl.addEventListener('dblclick', (e) => {
     const coords = getNormalizedCoords(e);
-    if (coords) emitRemoteInput({ type: 'dblclick', x: coords.x, y: coords.y });
+    if (coords) emitRemoteInput({ action: 'dblclick', x: coords.x, y: coords.y });
+  });
+  videoEl.addEventListener('contextmenu', (e) => {
+    if (role !== 'guest' || !controlUnlocked) return;
+    e.preventDefault();
+    const coords = getNormalizedCoords(e);
+    if (coords) emitRemoteInput({ action: 'rightclick', x: coords.x, y: coords.y, button: 2 });
   });
   videoEl.addEventListener('wheel', (e) => {
     if (role !== 'guest' || !controlUnlocked) return;
     e.preventDefault();
-    emitRemoteInput({ type: 'wheel', deltaX: e.deltaX, deltaY: e.deltaY });
+    emitRemoteInput({ action: 'scroll', deltaX: e.deltaX, deltaY: e.deltaY });
   }, { passive: false });
-  videoEl.addEventListener('contextmenu', (e) => {
-    if (role === 'guest' && controlUnlocked) e.preventDefault();
-  });
 
-  viewportEl.addEventListener('keydown', (e) => {
+  function handleGuestKeyDown(e) {
     if (role !== 'guest' || !controlUnlocked) return;
+    if (document.activeElement === chatInput || document.activeElement?.id === 'remote-code-input') return;
     e.preventDefault();
     emitRemoteInput({
-      type: 'keydown',
+      action: 'keydown',
       key: e.key,
       ctrlKey: e.ctrlKey,
       altKey: e.altKey,
       shiftKey: e.shiftKey,
       metaKey: e.metaKey
     });
-  });
-  viewportEl.addEventListener('keyup', (e) => {
+  }
+  function handleGuestKeyUp(e) {
     if (role !== 'guest' || !controlUnlocked) return;
+    if (document.activeElement === chatInput || document.activeElement?.id === 'remote-code-input') return;
     e.preventDefault();
-    emitRemoteInput({ type: 'keyup', key: e.key });
-  });
+    emitRemoteInput({ action: 'keyup', key: e.key });
+  }
+  videoEl.addEventListener('keydown', handleGuestKeyDown);
+  videoEl.addEventListener('keyup', handleGuestKeyUp);
+  viewportEl.addEventListener('keydown', handleGuestKeyDown);
+  viewportEl.addEventListener('keyup', handleGuestKeyUp);
 
   /* -------- Button Listeners -------- */
   hostCreateBtn.addEventListener('click', () => {
@@ -927,6 +970,13 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('copy-agent-cmd').addEventListener('click', () => {
     window.UI.copyText(agentCmdBox.textContent.trim(), 'Copied agent command.');
   });
+
+  const setupHelpBtn = document.getElementById('setup-agent-help-btn');
+  if (setupHelpBtn) {
+    setupHelpBtn.addEventListener('click', () => {
+      window.UI.toast('On Host laptop: double-click agent\\start_agent.bat (in the project folder). Status will flip to Attached automatically.', 'info', 6000);
+    });
+  }
 
   chatForm.addEventListener('submit', (e) => {
     e.preventDefault();

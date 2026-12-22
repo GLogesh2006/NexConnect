@@ -462,6 +462,7 @@
   backdrop-filter: blur(10px);
   font-size: 0.78rem;
   font-weight: 600;
+  pointer-events: none;
 }
 
 /* Remote cursor preview dot for host */

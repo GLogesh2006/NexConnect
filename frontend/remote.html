@@ -30,12 +30,17 @@
   </header>
 
   <main class="page-content" style="max-width:1360px;padding-top:22px;">
+    <!-- Missing Desktop Agent Warning Banner (shown on Host when Unlocked without Agent) -->
+    <div id="agent-missing-banner" class="hidden" style="background:rgba(239,68,68,0.16);border:1.5px solid #EF4444;border-radius:14px;padding:12px 18px;margin-bottom:14px;color:#FFFFFF;font-size:0.86rem;">
+      <strong>Desktop Control Agent is NOT running!</strong> Double-click <code>agent\start_agent.bat</code> on this laptop to let your Guest control your mouse and keyboard.
+    </div>
+
     <!-- Live Host Notification Banner when Guest is actively controlling -->
     <div id="guest-control-banner" class="hidden" style="background:rgba(255,46,147,0.16);border:1.5px solid #FF2E93;border-radius:14px;padding:12px 18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
       <div style="display:flex;align-items:center;gap:10px;">
         <span class="status-dot busy" id="guest-control-dot" style="width:11px;height:11px;background:#EF4444;box-shadow:0 0 12px #EF4444;"></span>
         <div>
-          <div class="small" style="font-weight:700;color:#FFFFFF;">Guest is controlling your computer right now</div>
+          <div class="small" style="font-weight:700;color:#FFFFFF;">Remote Peer is controlling your laptop now</div>
           <div class="xs" style="color:#E2E8F0;" id="guest-control-action">Waiting for input...</div>
         </div>
       </div>
@@ -46,7 +51,7 @@
       <!-- Left: Live Desktop Screen + 8 Core Controls -->
       <div>
         <div class="remote-viewport" id="remote-viewport" tabindex="0">
-          <video id="remote-video" autoplay playsinline></video>
+          <video id="remote-video" autoplay playsinline tabindex="0" style="pointer-events:auto;outline:none;cursor:crosshair;"></video>
           <div class="remote-cursor-indicator hidden" id="cursor-indicator"></div>
           <div class="remote-overlay-badge hidden" id="stream-overlay">
             <span class="status-dot online"></span>
@@ -133,7 +138,7 @@
             <div class="small" id="info-voice"><span class="badge badge-offline">Idle</span></div>
             <div class="xs muted" style="margin-top:10px;margin-bottom:4px;">Desktop Control Agent</div>
             <div id="info-agent"><span class="badge badge-offline">Not Attached</span></div>
-            <div class="xs muted" style="margin-top:10px;margin-bottom:4px;">Control Activity</div>
+            <div class="xs muted" style="margin-top:10px;margin-bottom:4px;">Remote Activity Monitor</div>
             <div id="control-activity-log" style="max-height:88px;overflow-y:auto;background:#0B132B;border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:7px 9px;font-size:0.74rem;color:#CBD5E1;">
               No remote input yet.
             </div>
@@ -157,12 +162,15 @@
             <button class="btn btn-primary btn-sm" id="connect-agent-btn" type="button" title="Run agent/start_agent.bat on System A first, then click Connect">Connect Agent</button>
           </div>
           <p class="xs muted" style="margin-bottom:10px;">
-            On System A (Host), double-click <code>agent\start_agent.bat</code> or run:
+            <strong>Setup Desktop Agent:</strong> On the Host laptop, double-click <code>agent\start_agent.bat</code> (or run the command below) to unlock full Windows mouse &amp; keyboard control:
           </p>
           <div style="background:#0B132B;border:1px solid rgba(255,255,255,0.2);border-radius:10px;padding:10px 12px;font-size:0.75rem;overflow-x:auto;color:#FFFFFF;" class="mono" id="agent-cmd-box">
             python agent/agent.py
           </div>
-          <button class="btn btn-glass btn-sm" style="width:100%;margin-top:10px;" id="copy-agent-cmd" type="button">Copy Agent Command</button>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button class="btn btn-glass btn-sm" style="flex:1;" id="copy-agent-cmd" type="button">Copy Command</button>
+            <button class="btn btn-glass btn-sm" style="flex:1;" id="setup-agent-help-btn" type="button">Setup Guide</button>
+          </div>
         </div>
       </div>
     </div>

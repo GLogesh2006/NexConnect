@@ -87,6 +87,20 @@ async function start() {
           if (msg.type === 'hello') {
             console.log(`[NexConnect Agent] Paired with session ${msg.sessionCode}`);
             socket.write(encodeFrame(JSON.stringify({ type: 'attached', screen: controller.screenSize })));
+          } else if (msg.type === 'control') {
+            const mappedType =
+              msg.action === 'move' ? 'mousemove'
+              : msg.action === 'scroll' ? 'wheel'
+              : msg.action === 'rightclick' ? 'mousedown'
+              : msg.action === 'click' ? 'mousedown'
+              : msg.action;
+            if (msg.action === 'click' || msg.action === 'rightclick') {
+              const btn = msg.action === 'rightclick' ? 2 : (msg.button || 0);
+              controller.handleEvent({ ...msg, type: 'mousedown', button: btn });
+              controller.handleEvent({ ...msg, type: 'mouseup', button: btn });
+            } else {
+              controller.handleEvent({ ...msg, type: mappedType });
+            }
           } else if (msg.type === 'input' && msg.event) {
             controller.handleEvent(msg.event);
           }
