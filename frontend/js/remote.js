@@ -38,6 +38,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const quickShareBtn = document.getElementById('quick-share-btn');
   const stopShareBtn = document.getElementById('stop-share-btn');
   const toggleControlBtn = document.getElementById('toggle-control-btn');
+  const stopControlBtn = document.getElementById('stop-control-btn');
   const requestControlBtn = document.getElementById('request-control-btn');
   const controlBtnLabel = document.getElementById('control-btn-label');
   const placeholderTitle = document.getElementById('placeholder-title');
@@ -114,6 +115,19 @@ document.addEventListener('DOMContentLoaded', async () => {
           window.UI.toast('Voice connection failed. Check network/TURN settings.', 'error');
         }
       }
+    },
+    onDataMessage(msg) {
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.channel === 'input' && role === 'host' && controlGranted && currentSession) {
+        if (window.nexDesktop?.isElectron) {
+          window.nexDesktop.sendInput(msg.event);
+        } else {
+          socket.emit('remote:host-forward-input', {
+            sessionCode: currentSession.session_code,
+            event: msg.event
+          });
+        }
+      }
     }
   });
 
@@ -137,14 +151,20 @@ document.addEventListener('DOMContentLoaded', async () => {
   function updateControlUI() {
     controlBtnLabel.textContent = controlGranted ? 'Control: Enabled' : 'Control: Locked';
     toggleControlBtn.className = controlGranted ? 'btn btn-success btn-sm' : 'btn btn-glass btn-sm';
+    if (window.nexDesktop?.isElectron) {
+      window.nexDesktop.setControlEnabled(role === 'host' && controlGranted);
+    }
     if (role === 'host' && currentSession) {
       toggleControlBtn.disabled = false;
+      if (stopControlBtn) stopControlBtn.classList.toggle('hidden', !controlGranted);
       requestControlBtn.classList.add('hidden');
     } else if (role === 'guest' && currentSession) {
       toggleControlBtn.disabled = true;
+      if (stopControlBtn) stopControlBtn.classList.add('hidden');
       requestControlBtn.classList.toggle('hidden', controlGranted);
     } else {
       toggleControlBtn.disabled = true;
+      if (stopControlBtn) stopControlBtn.classList.add('hidden');
       requestControlBtn.classList.add('hidden');
     }
   }
@@ -270,8 +290,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function emitRemoteInput(event) {
     if (!currentSession || role !== 'guest' || !controlGranted) return;
-    socket.emit('remote:input', { sessionCode: currentSession.session_code, event });
-    rtc.sendDataMessage({ channel: 'input', event });
+    // Prefer low-latency RTCDataChannel; fall back to Socket.IO relay if DataChannel isn't open yet
+    const sentOverDC = rtc.sendDataMessage({ channel: 'input', event });
+    if (!sentOverDC) {
+      socket.emit('remote:input', { sessionCode: currentSession.session_code, event });
+    }
   }
 
   videoEl.addEventListener('mousemove', (e) => {
@@ -569,6 +592,46 @@ document.addEventListener('DOMContentLoaded', async () => {
       grantControl: next
     });
   });
+
+  if (stopControlBtn) {
+    stopControlBtn.addEventListener('click', () => {
+      if (!currentSession || role !== 'host') return;
+      socket.emit('session:toggle-control', {
+        sessionCode: currentSession.session_code,
+        grantControl: false
+      });
+    });
+  }
+
+  // Real-Time Session Chat
+  const chatMessages = document.getElementById('chat-messages');
+  const chatForm = document.getElementById('chat-form');
+  const chatInput = document.getElementById('chat-input');
+
+  function appendChatMessage({ senderId, senderName, text, timestamp }) {
+    const empty = document.getElementById('chat-empty');
+    if (empty) empty.remove();
+    const isMe = senderId === currentUser?.id;
+    const time = timestamp ? new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    const item = document.createElement('div');
+    item.style.cssText = `padding:7px 10px;border-radius:8px;background:${isMe ? 'rgba(255,46,147,0.18)' : 'rgba(255,255,255,0.06)'};border:1px solid ${isMe ? 'rgba(255,46,147,0.4)' : 'rgba(255,255,255,0.1)'};`;
+    item.innerHTML = `<div class="xs" style="color:#CBD5E1;display:flex;justify-content:space-between;gap:8px;"><strong>${window.UI.escapeHtml(isMe ? 'You' : (senderName || 'Peer'))}</strong><span>${window.UI.escapeHtml(time)}</span></div><div class="small" style="color:#FFFFFF;margin-top:2px;word-break:break-word;">${window.UI.escapeHtml(text)}</div>`;
+    chatMessages.appendChild(item);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  socket.on('chat:message', appendChatMessage);
+
+  if (chatForm) {
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!currentSession) return window.UI.toast('Join or start a session first to chat.', 'warning');
+      const text = chatInput.value.trim();
+      if (!text) return;
+      socket.emit('chat:message', { sessionCode: currentSession.session_code, text });
+      chatInput.value = '';
+    });
+  }
 
   if (requestControlBtn) {
     requestControlBtn.addEventListener('click', () => {

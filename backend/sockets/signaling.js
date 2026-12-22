@@ -330,6 +330,36 @@ function registerSignaling(io) {
       }
     });
 
+    // Host browser forwards validated RTCDataChannel input to its attached Desktop Agent
+    socket.on('remote:host-forward-input', ({ sessionCode, event } = {}) => {
+      if (!sessionCode || !event) return;
+      const key = String(sessionCode).toUpperCase();
+      const room = sessionRooms.get(key);
+      if (!room || !room.controlGranted || room.hostUserId !== user.id) return;
+      if (room.agentSocketId) {
+        io.to(room.agentSocketId).emit('agent:input', {
+          sessionCode: key,
+          fromUserId: room.guestUserId,
+          event
+        });
+      }
+    });
+
+    // Real-time session text chat
+    socket.on('chat:message', ({ sessionCode, text } = {}) => {
+      if (!sessionCode || typeof text !== 'string') return;
+      const clean = text.trim().slice(0, 1000);
+      if (!clean) return;
+      const key = String(sessionCode).toUpperCase();
+      io.to(key).emit('chat:message', {
+        sessionCode: key,
+        senderId: user.id,
+        senderName: user.full_name,
+        text: clean,
+        timestamp: new Date().toISOString()
+      });
+    });
+
     // Built-in Voice Call Signaling
     socket.on('voice:call-request', async ({ sessionCode, targetUserId, callId } = {}) => {
       if (!targetUserId) return;

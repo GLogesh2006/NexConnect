@@ -4,32 +4,32 @@
    ============================================================================ */
 
 :root {
-  --bg-deep: #17191D;
-  --bg-navy: #1E2025;
-  --bg-elevated: #252525;
-  --bg-card: #252525;
-  --bg-card-hover: #2C2E33;
-  --bg-input: #17191D;
+  --bg-deep: #0B132B;
+  --bg-navy: #131D3B;
+  --bg-elevated: #172347;
+  --bg-card: #131D3B;
+  --bg-card-hover: #1A274D;
+  --bg-input: #0B132B;
 
-  --border-subtle: rgba(216, 195, 165, 0.18);
-  --border-strong: #2979FF;
-  --border-glow: #2979FF;
+  --border-subtle: rgba(255, 255, 255, 0.16);
+  --border-strong: #FF2E93;
+  --border-glow: #FF2E93;
 
-  --text-primary: #F5F3EF;
-  --text-secondary: #D8C3A5;
-  --text-muted: #A99B86;
+  --text-primary: #FFFFFF;
+  --text-secondary: #E2E8F0;
+  --text-muted: #CBD5E1;
 
-  --accent-blue: #2979FF;
-  --accent-indigo: #2979FF;
-  --accent-purple: #D8C3A5;
-  --accent-emerald: #22C55E;
+  --accent-blue: #38BDF8;
+  --accent-indigo: #FF2E93;
+  --accent-purple: #FF5CA8;
+  --accent-emerald: #10B981;
   --accent-amber: #F59E0B;
-  --accent-rose: #EF4444;
+  --accent-rose: #FF2E93;
 
-  --grad-primary: linear-gradient(135deg, #2979FF 0%, #1E63D6 100%);
-  --grad-btn: #2979FF;
-  --grad-btn-hover: #1E63D6;
-  --grad-cyan: #2979FF;
+  --grad-primary: linear-gradient(135deg, #FF2E93 0%, #FF5CA8 100%);
+  --grad-btn: #FF2E93;
+  --grad-btn-hover: #E01B7A;
+  --grad-cyan: linear-gradient(135deg, #1D4ED8 0%, #FF2E93 100%);
   --grad-danger: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
   --grad-success: linear-gradient(135deg, #059669 0%, #10b981 100%);
 
@@ -61,11 +61,11 @@ html {
 
 body {
   font-family: var(--font-sans);
-  color: #F5F3EF;
+  color: #FFFFFF;
   background:
-    radial-gradient(ellipse 820px 520px at 15% 0%, rgba(41, 121, 255, 0.09), transparent 60%),
-    radial-gradient(ellipse 700px 460px at 88% 95%, rgba(216, 195, 165, 0.06), transparent 60%),
-    #17191D;
+    radial-gradient(ellipse 840px 540px at 14% 0%, rgba(255, 46, 147, 0.16), transparent 60%),
+    radial-gradient(ellipse 720px 480px at 88% 95%, rgba(56, 189, 248, 0.12), transparent 60%),
+    #0B132B;
   background-attachment: fixed;
   min-height: 100vh;
   line-height: 1.55;
@@ -207,13 +207,13 @@ img, svg {
 }
 
 .btn-primary {
-  background: #2979FF;
-  color: #F5F3EF;
-  box-shadow: 0 8px 22px rgba(41, 121, 255, 0.28);
+  background: #FF2E93;
+  color: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(255, 46, 147, 0.34);
 }
 .btn-primary:hover:not(:disabled) {
-  background: #1E63D6;
-  box-shadow: 0 10px 26px rgba(41, 121, 255, 0.4);
+  background: #E01B7A;
+  box-shadow: 0 12px 28px rgba(255, 46, 147, 0.48);
   transform: translateY(-1px);
 }
 
@@ -248,14 +248,14 @@ img, svg {
 }
 
 .btn-glass {
-  background: rgba(216, 195, 165, 0.08);
-  border-color: rgba(216, 195, 165, 0.26);
-  color: #F5F3EF;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
 }
 .btn-glass:hover:not(:disabled) {
-  background: rgba(41, 121, 255, 0.14);
-  border-color: #2979FF;
-  color: #F5F3EF;
+  background: rgba(255, 46, 147, 0.16);
+  border-color: #FF2E93;
+  color: #FFFFFF;
 }
 
 .btn-ghost {
@@ -904,11 +904,11 @@ img, svg {
 .modal-card {
   width: 100%;
   max-width: 460px;
-  background: #252525;
-  border: 1.5px solid #2979FF;
+  background: #131D3B;
+  border: 1.5px solid #FF2E93;
   border-radius: var(--radius-xl);
   padding: 28px;
-  color: #F5F3EF;
+  color: #FFFFFF;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
   animation: scaleIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -944,10 +944,10 @@ img, svg {
   gap: 11px;
   padding: 13px 16px;
   border-radius: 13px;
-  background: #252525;
-  border: 1px solid rgba(41, 121, 255, 0.45);
+  background: #131D3B;
+  border: 1px solid rgba(255, 46, 147, 0.5);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
-  color: #F5F3EF;
+  color: #FFFFFF;
   font-size: 0.86rem;
   animation: slideUp 0.24s ease;
 }

@@ -82,6 +82,9 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
               <span id="control-btn-label">Control: Locked</span>
             </button>
+            <button class="btn btn-danger btn-sm hidden" id="stop-control-btn" type="button">
+              Stop Remote Control
+            </button>
             <button class="btn btn-primary btn-sm hidden" id="request-control-btn" type="button">
               Request Control
             </button>
@@ -120,6 +123,17 @@
             <div class="xs muted" style="margin-top:10px;margin-bottom:4px;">Desktop Control Agent</div>
             <div id="info-agent"><span class="badge badge-offline">Not Attached</span></div>
           </div>
+        </div>
+
+        <div class="glass-card card-pad-sm">
+          <h3 class="card-title" style="font-size:0.95rem;margin-bottom:8px;">Session Chat</h3>
+          <div id="chat-messages" style="height:170px;overflow-y:auto;background:#0B132B;border:1px solid rgba(255,255,255,0.14);border-radius:10px;padding:10px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;">
+            <div class="xs muted" id="chat-empty">No messages yet.</div>
+          </div>
+          <form id="chat-form" style="display:flex;gap:8px;">
+            <input id="chat-input" class="form-control" placeholder="Type a message..." style="padding:8px 10px;font-size:0.84rem;" />
+            <button type="submit" class="btn btn-primary btn-sm">Send</button>
+          </form>
         </div>
 
         <div class="glass-card card-pad-sm">

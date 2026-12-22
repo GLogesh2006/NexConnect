@@ -395,8 +395,8 @@
 
 .remote-viewport {
   position: relative;
-  background: #17191D;
-  border: 1.5px solid #2979FF;
+  background: #0B132B;
+  border: 1.5px solid #FF2E93;
   border-radius: var(--radius-lg);
   overflow: hidden;
   min-height: 490px;

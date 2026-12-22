@@ -1,0 +1,12 @@
+{
+  "name": "nexconnect-desktop",
+  "version": "1.0.0",
+  "description": "NexConnect Electron Desktop App with secure IPC and native OS remote control",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^35.0.0"
+  }
+}
