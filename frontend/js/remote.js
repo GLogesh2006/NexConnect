@@ -6,8 +6,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!window.UI.requireAuth()) return;
   window.UI.renderSidebar();
 
+  const socket = await window.RCSocket.ensureAndConnect();
   const currentUser = window.API.getUser();
-  const socket = window.RCSocket.connect();
+  window.UI.updateSidebarUser(currentUser);
 
   let currentSession = null;
   let role = null; // 'host' | 'guest'
@@ -36,7 +37,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const quickShareBtn = document.getElementById('quick-share-btn');
   const stopShareBtn = document.getElementById('stop-share-btn');
   const toggleControlBtn = document.getElementById('toggle-control-btn');
+  const requestControlBtn = document.getElementById('request-control-btn');
   const controlBtnLabel = document.getElementById('control-btn-label');
+  const placeholderTitle = document.getElementById('placeholder-title');
+  const placeholderDesc = document.getElementById('placeholder-desc');
   const startVoiceBtn = document.getElementById('start-voice-btn');
   const muteInlineBtn = document.getElementById('mute-inline-btn');
   const endVoiceInlineBtn = document.getElementById('end-voice-inline-btn');
@@ -74,12 +78,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       placeholderEl.classList.add('hidden');
       overlayEl.classList.remove('hidden');
       overlayText.textContent = `Viewing ${peerName || 'Remote Screen'}`;
+      videoEl.play().catch(() => {});
       setConnBadge('online', 'Connected');
     },
     onScreenState(state) {
-      if (state === 'connected') setConnBadge('online', 'Connected (P2P)');
-      else if (state === 'connecting') setConnBadge('busy', 'Connecting...');
-      else if (state === 'failed' || state === 'disconnected') setConnBadge('offline', 'Reconnecting');
+      if (state === 'connected') setConnBadge('online', 'Connected');
+      else if (state === 'connecting' || state === 'new') setConnBadge('busy', 'Connecting...');
+      else if (state === 'disconnected') setConnBadge('busy', 'Reconnecting...');
+      else if (state === 'failed') setConnBadge('offline', 'Disconnected');
     },
     onRemoteAudioStream(stream) {
       remoteAudioEl.srcObject = stream;
@@ -113,12 +119,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function updateControlUI() {
-    controlBtnLabel.textContent = controlGranted ? 'Control: Granted' : 'Control: Locked';
+    controlBtnLabel.textContent = controlGranted ? 'Control: Enabled' : 'Control: Locked';
     toggleControlBtn.className = controlGranted ? 'btn btn-success btn-sm' : 'btn btn-glass btn-sm';
     if (role === 'host' && currentSession) {
       toggleControlBtn.disabled = false;
+      requestControlBtn.classList.add('hidden');
+    } else if (role === 'guest' && currentSession) {
+      toggleControlBtn.disabled = true;
+      requestControlBtn.classList.toggle('hidden', controlGranted);
     } else {
       toggleControlBtn.disabled = true;
+      requestControlBtn.classList.add('hidden');
     }
   }
 
@@ -183,9 +194,16 @@ document.addEventListener('DOMContentLoaded', async () => {
           infoAgent.innerHTML = '<span class="badge badge-online">Agent Connected</span>';
         }
         if (ack.peerPresent) {
-          setConnBadge('online', 'Peer Connected');
+          setConnBadge('online', 'Connected');
+          if (role === 'host' && placeholderTitle) {
+            placeholderTitle.textContent = 'Peer Connected';
+            placeholderDesc.innerHTML = 'Your peer is connected. Click <strong>Start Sharing</strong> below to share your desktop screen.';
+          } else if (role === 'guest' && placeholderTitle) {
+            placeholderTitle.textContent = 'Connected to Host';
+            placeholderDesc.innerHTML = 'Waiting for the host to click <strong>Start Sharing</strong> their screen...';
+          }
         } else {
-          setConnBadge('busy', role === 'host' ? 'Waiting for Peer' : 'Waiting for Host');
+          setConnBadge('busy', role === 'host' ? 'Connecting... (Waiting for Peer)' : 'Connecting... (Waiting for Host)');
         }
       });
 
@@ -275,6 +293,38 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   /* -------- Socket Signaling Events -------- */
+  socket.on('connect', () => {
+    if (currentSession && role) {
+      socket.emit('session:join-room', { sessionCode: currentSession.session_code, role });
+    }
+  });
+
+  socket.on('screen:stopped', ({ byName }) => {
+    if (role === 'guest') {
+      resetVideoView();
+      if (placeholderTitle) placeholderTitle.textContent = 'Screen Sharing Stopped';
+      if (placeholderDesc) placeholderDesc.textContent = `${byName || 'The host'} stopped sharing their screen.`;
+      window.UI.toast('Host stopped screen sharing.', 'info');
+    }
+  });
+
+  socket.on('session:control-request', (req) => {
+    if (role !== 'host') return;
+    const modal = document.getElementById('control-request-modal');
+    document.getElementById('ctrl-guest-name').textContent = req.guestName || 'Your peer';
+    document.getElementById('ctrl-session-code').textContent = req.sessionCode;
+    modal.classList.remove('hidden');
+
+    document.getElementById('ctrl-approve-btn').onclick = () => {
+      modal.classList.add('hidden');
+      socket.emit('session:toggle-control', { sessionCode: req.sessionCode, grantControl: true });
+    };
+    document.getElementById('ctrl-decline-btn').onclick = () => {
+      modal.classList.add('hidden');
+      socket.emit('session:toggle-control', { sessionCode: req.sessionCode, grantControl: false });
+    };
+  });
+
   socket.on('session:peer-joined', (data) => {
     if (data.role !== 'agent') {
       peerUserId = data.userId;
@@ -489,6 +539,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       grantControl: next
     });
   });
+
+  if (requestControlBtn) {
+    requestControlBtn.addEventListener('click', () => {
+      if (!currentSession || role !== 'guest') return;
+      socket.emit('session:request-control', { sessionCode: currentSession.session_code });
+      window.UI.toast('Control request sent to host. Waiting for approval...', 'info');
+    });
+  }
 
   document.getElementById('fullscreen-btn').addEventListener('click', () => {
     if (document.fullscreenElement) {

@@ -233,6 +233,28 @@
       return localStorage.getItem(TOKEN_KEY) || '';
     },
 
+    async ensureSession() {
+      if (this.getToken()) return true;
+      try {
+        const res = await fetch(`${this.getBaseUrl()}/api/auth/guest`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ platform: navigator.platform || 'Web Browser' }),
+          credentials: 'same-origin'
+        });
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || !ct.includes('application/json')) return false;
+        const data = await res.json();
+        if (data.token && data.user) {
+          this.setSession(data.token, data.user);
+          return true;
+        }
+      } catch {
+        // Static host or offline
+      }
+      return false;
+    },
+
     setSession(token, user) {
       if (token) localStorage.setItem(TOKEN_KEY, token);
       if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));

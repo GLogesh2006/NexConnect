@@ -44,13 +44,14 @@
               </div>
               <div class="remote-placeholder" id="viewport-placeholder">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-                <h3 style="margin-bottom:8px;">No Screen Stream Active</h3>
-                <p class="muted small" style="margin-bottom:18px;">
-                  Host a new session and click <strong>Share Screen</strong>, or enter a peer's Session Code / Remote ID to connect.
+                <h3 style="margin-bottom:8px;" id="placeholder-title">Ready to Connect</h3>
+                <p class="muted small" style="margin-bottom:18px;" id="placeholder-desc">
+                  <strong>To Share Your Screen:</strong> Click <strong>Start New Session</strong>, share the Session Code, accept the peer, then click <strong>Start Sharing</strong>.<br/>
+                  <strong>To View Another PC:</strong> Enter their Session Code on the right and click <strong>Connect</strong>.
                 </p>
                 <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-                  <button class="btn btn-primary" id="host-create-btn">Host New Session</button>
-                  <button class="btn btn-glass" id="quick-share-btn" disabled>Share My Screen</button>
+                  <button class="btn btn-primary" id="host-create-btn">Start New Session</button>
+                  <button class="btn btn-glass" id="quick-share-btn" disabled>Start Sharing</button>
                 </div>
               </div>
               <div class="remote-placeholder hidden" id="broadcasting-panel">
@@ -73,12 +74,15 @@
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                 <button class="btn btn-primary btn-sm" id="share-screen-btn" disabled>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="m10 10 2-2 2 2M12 8v5"/></svg>
-                  Share Screen
+                  Start Sharing
                 </button>
                 <button class="btn btn-glass btn-sm" id="stop-share-btn" disabled>Stop Sharing</button>
                 <button class="btn btn-glass btn-sm" id="toggle-control-btn" disabled>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
                   <span id="control-btn-label">Control: Locked</span>
+                </button>
+                <button class="btn btn-cyan btn-sm hidden" id="request-control-btn">
+                  Request Control
                 </button>
                 <button class="btn btn-glass btn-sm" id="fullscreen-btn">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
@@ -160,6 +164,21 @@
       <div class="modal-actions">
         <button class="btn btn-danger" id="perm-reject-btn">Reject</button>
         <button class="btn btn-success" id="perm-accept-btn">Accept &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Host Control Request Modal (Step 8 & 9) -->
+  <div class="modal-backdrop hidden" id="control-request-modal">
+    <div class="modal-card">
+      <h3 class="modal-title">Remote Control Requested</h3>
+      <p class="muted small" style="margin-bottom:14px;">
+        <strong id="ctrl-guest-name" style="color:#fff;">Your peer</strong> is asking for mouse &amp; keyboard control in session
+        <span class="mono" id="ctrl-session-code" style="color:#a5b4fc;"></span>.
+      </p>
+      <div class="modal-actions">
+        <button class="btn btn-danger" id="ctrl-decline-btn">Decline</button>
+        <button class="btn btn-success" id="ctrl-approve-btn">Approve Control</button>
       </div>
     </div>
   </div>

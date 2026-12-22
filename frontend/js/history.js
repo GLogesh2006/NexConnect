@@ -5,9 +5,9 @@
 document.addEventListener('DOMContentLoaded', async () => {
   if (!window.UI.requireAuth()) return;
   window.UI.renderSidebar();
-  window.RCSocket.connect();
-
+  await window.RCSocket.ensureAndConnect();
   const currentUser = window.API.getUser();
+  window.UI.updateSidebarUser(currentUser);
 
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {

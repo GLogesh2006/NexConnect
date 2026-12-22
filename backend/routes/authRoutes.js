@@ -29,6 +29,7 @@ router.post(
   AuthController.login
 );
 
+router.post('/guest', AuthController.guest);
 router.post('/logout', authenticate, AuthController.logout);
 router.get('/profile', authenticate, AuthController.getProfile);
 router.put(

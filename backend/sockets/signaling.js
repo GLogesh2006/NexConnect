@@ -236,6 +236,31 @@ function registerSignaling(io) {
       }
     });
 
+    // Guest requests remote control during an active view-only session
+    socket.on('session:request-control', async ({ sessionCode } = {}) => {
+      try {
+        const session = await SessionModel.findByCode(sessionCode);
+        if (!session || session.guest_user_id !== user.id) return;
+        const key = session.session_code.toUpperCase();
+        emitToUser(io, session.host_user_id, 'session:control-request', {
+          sessionCode: key,
+          guestId: user.id,
+          guestName: user.full_name
+        });
+      } catch (err) {
+        console.error('session:request-control error:', err.message);
+      }
+    });
+
+    // Notify room when host stops screen sharing so viewer doesn't freeze on last frame
+    socket.on('screen:stopped', ({ sessionCode } = {}) => {
+      if (!sessionCode) return;
+      socket.to(String(sessionCode).toUpperCase()).emit('screen:stopped', {
+        sessionCode: String(sessionCode).toUpperCase(),
+        byName: user.full_name
+      });
+    });
+
     // WebRTC signaling (supports separate 'screen' and 'voice' channels)
     socket.on('webrtc:offer', ({ sessionCode, targetUserId, sdp, purpose = 'screen' } = {}) => {
       const payload = {

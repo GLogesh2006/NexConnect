@@ -11,9 +11,33 @@
       const res = await window.API.get('/api/config/ice');
       cachedIceServers = res.iceServers || [{ urls: 'stun:stun.l.google.com:19302' }];
     } catch {
-      cachedIceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
+      cachedIceServers = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun.cloudflare.com:3478' }
+      ];
     }
     return cachedIceServers;
+  }
+
+  function friendlyMediaError(err, kind) {
+    const name = err?.name || '';
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+      return kind === 'screen'
+        ? 'Screen sharing permission was cancelled or blocked by your browser.'
+        : 'Microphone permission was denied. Please allow mic access in your browser address bar.';
+    }
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+      return kind === 'screen'
+        ? 'No display screen was available to share.'
+        : 'No microphone was found on this computer.';
+    }
+    if (name === 'NotReadableError' || name === 'TrackStartError') {
+      return kind === 'screen'
+        ? 'Could not capture your screen because another app is blocking it.'
+        : 'Your microphone is currently being used by another application.';
+    }
+    return err?.message || `Could not access ${kind}.`;
   }
 
   class RCWebRTC {
@@ -29,6 +53,10 @@
       this.voiceIceQueue = [];
       this.sessionCode = null;
       this.targetUserId = null;
+      this.isScreenOfferer = false;
+      this.isVoiceOfferer = false;
+      this.screenRecoveryTimer = null;
+      this.voiceRecoveryTimer = null;
       this.audioContext = null;
       this.analyserTimer = null;
 
@@ -50,7 +78,7 @@
           }
         } catch (err) {
           console.error('Error handling WebRTC offer:', err);
-          window.UI.toast(`WebRTC offer error: ${err.message}`, 'error');
+          window.UI.toast(`Connection issue: ${err.message}`, 'error');
         }
       });
 
@@ -58,6 +86,7 @@
         try {
           const pc = data.purpose === 'voice' ? this.voicePC : this.screenPC;
           if (!pc) return;
+          if (pc.signalingState !== 'have-local-offer') return;
           await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
           await this.flushIceQueue(data.purpose);
         } catch (err) {
@@ -72,8 +101,8 @@
         if (pc && pc.remoteDescription) {
           try {
             await pc.addIceCandidate(new RTCIceCandidate(data.candidate));
-          } catch (err) {
-            console.warn('ICE candidate add error:', err.message);
+          } catch {
+            // ignore stale candidate
           }
         } else {
           queue.push(data.candidate);
@@ -97,7 +126,10 @@
 
     async createPeerConnection(purpose) {
       const iceServers = await getIceServers();
-      const pc = new RTCPeerConnection({ iceServers });
+      const pc = new RTCPeerConnection({
+        iceServers,
+        iceCandidatePoolSize: 4
+      });
 
       pc.onicecandidate = (event) => {
         if (event.candidate) {
@@ -111,15 +143,57 @@
       };
 
       pc.onconnectionstatechange = () => {
+        const state = pc.connectionState;
         if (purpose === 'screen' && this.callbacks.onScreenState) {
-          this.callbacks.onScreenState(pc.connectionState);
+          this.callbacks.onScreenState(state);
         }
         if (purpose === 'voice' && this.callbacks.onVoiceState) {
-          this.callbacks.onVoiceState(pc.connectionState);
+          this.callbacks.onVoiceState(state);
+        }
+
+        // Automatic ICE restart recovery on temporary network interruptions
+        const isOfferer = purpose === 'screen' ? this.isScreenOfferer : this.isVoiceOfferer;
+        const timerKey = purpose === 'screen' ? 'screenRecoveryTimer' : 'voiceRecoveryTimer';
+
+        if (state === 'connected') {
+          if (this[timerKey]) {
+            clearTimeout(this[timerKey]);
+            this[timerKey] = null;
+          }
+          return;
+        }
+
+        if (!isOfferer) return;
+
+        if (state === 'disconnected') {
+          if (this[timerKey]) clearTimeout(this[timerKey]);
+          this[timerKey] = setTimeout(() => {
+            this.attemptIceRestart(purpose);
+          }, 2200);
+        } else if (state === 'failed') {
+          if (this[timerKey]) clearTimeout(this[timerKey]);
+          this.attemptIceRestart(purpose);
         }
       };
 
       return pc;
+    }
+
+    async attemptIceRestart(purpose) {
+      const pc = purpose === 'screen' ? this.screenPC : this.voicePC;
+      if (!pc || pc.connectionState === 'closed' || pc.connectionState === 'connected') return;
+      try {
+        const offer = await pc.createOffer({ iceRestart: true });
+        await pc.setLocalDescription(offer);
+        this.socket.emit('webrtc:offer', {
+          sessionCode: this.sessionCode,
+          targetUserId: this.targetUserId,
+          sdp: offer,
+          purpose
+        });
+      } catch (err) {
+        console.warn(`ICE restart failed for ${purpose}:`, err.message);
+      }
     }
 
     /* -------- SCREEN SHARING + DATACHANNEL -------- */
@@ -128,26 +202,51 @@
         throw new Error('Screen sharing requires HTTPS or localhost in a modern browser.');
       }
 
-      this.screenStream = await navigator.mediaDevices.getDisplayMedia({
-        video: { frameRate: { ideal: 30, max: 60 }, cursor: 'always' },
-        audio: false
-      });
+      try {
+        this.screenStream = await navigator.mediaDevices.getDisplayMedia({
+          video: {
+            frameRate: { ideal: 30, max: 60 },
+            width: { ideal: 1920, max: 2560 },
+            height: { ideal: 1080, max: 1440 },
+            cursor: 'always'
+          },
+          audio: false
+        });
+      } catch (err) {
+        throw new Error(friendlyMediaError(err, 'screen'));
+      }
 
       const videoTrack = this.screenStream.getVideoTracks()[0];
+      if (videoTrack && 'contentHint' in videoTrack) {
+        videoTrack.contentHint = 'detail';
+      }
       videoTrack.addEventListener('ended', () => {
-        this.stopScreenShare();
+        this.stopScreenShare(true);
         if (this.callbacks.onLocalShareEnded) this.callbacks.onLocalShareEnded();
       });
 
       if (this.screenPC) this.screenPC.close();
+      this.isScreenOfferer = true;
       this.screenPC = await this.createPeerConnection('screen');
 
       this.controlDC = this.screenPC.createDataChannel('remote-control', { ordered: true });
       this.setupDataChannel(this.controlDC);
 
-      this.screenStream.getTracks().forEach((track) => {
-        this.screenPC.addTrack(track, this.screenStream);
-      });
+      for (const track of this.screenStream.getTracks()) {
+        const sender = this.screenPC.addTrack(track, this.screenStream);
+        // Tune bitrate and maintain smooth framerate for desktop text clarity
+        if (track.kind === 'video' && sender.getParameters && sender.setParameters) {
+          try {
+            const params = sender.getParameters();
+            if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+            params.encodings[0].maxBitrate = 2500000;
+            params.degradationPreference = 'maintain-framerate';
+            await sender.setParameters(params);
+          } catch {
+            // Browser may not support all sender parameters
+          }
+        }
+      }
 
       const offer = await this.screenPC.createOffer();
       await this.screenPC.setLocalDescription(offer);
@@ -170,19 +269,30 @@
       if (data.sessionCode) this.sessionCode = data.sessionCode;
       if (data.fromUserId) this.targetUserId = data.fromUserId;
 
-      if (this.screenPC) this.screenPC.close();
-      this.screenPC = await this.createPeerConnection('screen');
+      const isIceRestart =
+        this.screenPC &&
+        this.screenPC.connectionState !== 'closed' &&
+        !this.isScreenOfferer;
 
-      this.screenPC.ontrack = (event) => {
-        if (this.callbacks.onRemoteScreenStream) {
-          this.callbacks.onRemoteScreenStream(event.streams[0]);
-        }
-      };
+      if (!isIceRestart) {
+        if (this.screenPC) this.screenPC.close();
+        this.isScreenOfferer = false;
+        this.screenPC = await this.createPeerConnection('screen');
 
-      this.screenPC.ondatachannel = (event) => {
-        this.controlDC = event.channel;
-        this.setupDataChannel(this.controlDC);
-      };
+        this.screenPC.ontrack = (event) => {
+          const stream =
+            (event.streams && event.streams[0]) ||
+            new MediaStream([event.track]);
+          if (this.callbacks.onRemoteScreenStream) {
+            this.callbacks.onRemoteScreenStream(stream);
+          }
+        };
+
+        this.screenPC.ondatachannel = (event) => {
+          this.controlDC = event.channel;
+          this.setupDataChannel(this.controlDC);
+        };
+      }
 
       await this.screenPC.setRemoteDescription(new RTCSessionDescription(data.sdp));
       await this.flushIceQueue('screen');
@@ -223,7 +333,15 @@
       return false;
     }
 
-    stopScreenShare() {
+    stopScreenShare(notifyPeer = true) {
+      if (this.screenRecoveryTimer) {
+        clearTimeout(this.screenRecoveryTimer);
+        this.screenRecoveryTimer = null;
+      }
+      if (notifyPeer && this.sessionCode && this.isScreenOfferer) {
+        this.socket.emit('screen:stopped', { sessionCode: this.sessionCode });
+      }
+      this.isScreenOfferer = false;
       if (this.screenStream) {
         this.screenStream.getTracks().forEach((t) => t.stop());
         this.screenStream = null;
@@ -245,14 +363,18 @@
         throw new Error('Microphone access requires HTTPS or localhost.');
       }
       if (this.localAudioStream) return this.localAudioStream;
-      this.localAudioStream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true
-        },
-        video: false
-      });
+      try {
+        this.localAudioStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
+          },
+          video: false
+        });
+      } catch (err) {
+        throw new Error(friendlyMediaError(err, 'microphone'));
+      }
       this.startAudioMeter(this.localAudioStream);
       return this.localAudioStream;
     }
@@ -263,11 +385,15 @@
 
       const stream = await this.acquireMic();
       if (this.voicePC) this.voicePC.close();
+      this.isVoiceOfferer = true;
       this.voicePC = await this.createPeerConnection('voice');
 
       this.voicePC.ontrack = (event) => {
+        const remoteStream =
+          (event.streams && event.streams[0]) ||
+          new MediaStream([event.track]);
         if (this.callbacks.onRemoteAudioStream) {
-          this.callbacks.onRemoteAudioStream(event.streams[0]);
+          this.callbacks.onRemoteAudioStream(remoteStream);
         }
       };
 
@@ -291,18 +417,29 @@
       if (data.sessionCode) this.sessionCode = data.sessionCode;
 
       const stream = await this.acquireMic();
-      if (this.voicePC) this.voicePC.close();
-      this.voicePC = await this.createPeerConnection('voice');
+      const isIceRestart =
+        this.voicePC &&
+        this.voicePC.connectionState !== 'closed' &&
+        !this.isVoiceOfferer;
 
-      this.voicePC.ontrack = (event) => {
-        if (this.callbacks.onRemoteAudioStream) {
-          this.callbacks.onRemoteAudioStream(event.streams[0]);
-        }
-      };
+      if (!isIceRestart) {
+        if (this.voicePC) this.voicePC.close();
+        this.isVoiceOfferer = false;
+        this.voicePC = await this.createPeerConnection('voice');
 
-      stream.getAudioTracks().forEach((track) => {
-        this.voicePC.addTrack(track, stream);
-      });
+        this.voicePC.ontrack = (event) => {
+          const remoteStream =
+            (event.streams && event.streams[0]) ||
+            new MediaStream([event.track]);
+          if (this.callbacks.onRemoteAudioStream) {
+            this.callbacks.onRemoteAudioStream(remoteStream);
+          }
+        };
+
+        stream.getAudioTracks().forEach((track) => {
+          this.voicePC.addTrack(track, stream);
+        });
+      }
 
       await this.voicePC.setRemoteDescription(new RTCSessionDescription(data.sdp));
       await this.flushIceQueue('voice');
@@ -364,6 +501,11 @@
     }
 
     endVoice() {
+      if (this.voiceRecoveryTimer) {
+        clearTimeout(this.voiceRecoveryTimer);
+        this.voiceRecoveryTimer = null;
+      }
+      this.isVoiceOfferer = false;
       this.stopAudioMeter();
       if (this.localAudioStream) {
         this.localAudioStream.getTracks().forEach((t) => t.stop());
@@ -377,7 +519,7 @@
     }
 
     destroy() {
-      this.stopScreenShare();
+      this.stopScreenShare(true);
       this.endVoice();
     }
   }

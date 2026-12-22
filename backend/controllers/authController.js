@@ -79,6 +79,46 @@ const AuthController = {
     }
   },
 
+  async guest(req, res, next) {
+    try {
+      const tag = crypto.randomInt(1000, 9999);
+      const uniqueSuffix = crypto.randomBytes(4).toString('hex');
+      const fullName =
+        typeof req.body?.fullName === 'string' && req.body.fullName.trim().length >= 2
+          ? req.body.fullName.trim().slice(0, 120)
+          : `User ${tag}`;
+      const email = `workspace-${uniqueSuffix}@nexconnect.local`;
+      const passwordHash = await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10);
+
+      const user = await UserModel.create({ fullName, email, passwordHash });
+      const defaultDevice = await DeviceModel.create({
+        userId: user.id,
+        deviceName: `${fullName}'s Computer`,
+        platform: String(req.body?.platform || 'Web Browser').slice(0, 60),
+        status: 'online'
+      });
+
+      const token = await issueAuthToken(user);
+      res.cookie('rc_token', token, buildCookieOptions());
+
+      await ActivityModel.log({
+        userId: user.id,
+        activityType: 'WORKSPACE_SESSION',
+        description: `Started workspace session with Remote ID ${defaultDevice.remote_id}`,
+        ipAddress: req.ip
+      });
+
+      return res.status(201).json({
+        success: true,
+        token,
+        user,
+        device: defaultDevice
+      });
+    } catch (err) {
+      return next(err);
+    }
+  },
+
   async login(req, res, next) {
     try {
       const { email, password } = req.body;

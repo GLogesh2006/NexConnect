@@ -5,7 +5,8 @@
 document.addEventListener('DOMContentLoaded', async () => {
   if (!window.UI.requireAuth()) return;
   window.UI.renderSidebar();
-  window.RCSocket.connect();
+  await window.RCSocket.ensureAndConnect();
+  window.UI.updateSidebarUser(window.API.getUser());
 
   async function loadProfile() {
     try {

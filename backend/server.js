@@ -93,7 +93,9 @@ app.get('/api/health', async (req, res) => {
 
 // Public WebRTC STUN/TURN configuration (never exposes DB or JWT secrets)
 app.get('/api/config/ice', (req, res) => {
-  const stunUrls = (process.env.STUN_URLS || 'stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302')
+  const defaultStuns =
+    'stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302,stun:stun2.l.google.com:19302,stun:stun.cloudflare.com:3478';
+  const stunUrls = (process.env.STUN_URLS || defaultStuns)
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);

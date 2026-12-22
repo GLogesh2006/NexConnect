@@ -13,27 +13,45 @@
   };
 
   const RCSocket = {
+    async ensureAndConnect() {
+      if (typeof window.io === 'undefined') {
+        this.updateBadge(false, 'UI Preview');
+        return NOOP_SOCKET;
+      }
+      if (!window.API.getToken()) {
+        await window.API.ensureSession();
+      }
+      return this.connect();
+    },
+
     connect() {
       if (socket) return socket;
       const token = window.API.getToken();
       if (!token || typeof window.io === 'undefined') {
-        this.updateBadge(false, typeof window.io === 'undefined' ? 'UI Preview' : 'Local Mode');
+        this.updateBadge(false, typeof window.io === 'undefined' ? 'UI Preview' : 'Disconnected');
         return NOOP_SOCKET;
       }
 
+      this.updateBadge(false, 'Connecting...');
       socket = window.io({
         auth: { token },
         transports: ['websocket', 'polling'],
         reconnection: true,
-        reconnectionDelay: 1200
+        reconnectionAttempts: Infinity,
+        reconnectionDelay: 1000,
+        reconnectionDelayMax: 5000
       });
 
       socket.on('connect', () => {
         this.updateBadge(true);
       });
 
+      socket.on('reconnect_attempt', () => {
+        this.updateBadge(false, 'Connecting...');
+      });
+
       socket.on('disconnect', () => {
-        this.updateBadge(false);
+        this.updateBadge(false, 'Disconnected');
       });
 
       socket.on('connect_error', (err) => {

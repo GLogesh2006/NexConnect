@@ -6,8 +6,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!window.UI.requireAuth()) return;
   window.UI.renderSidebar();
 
+  const socket = await window.RCSocket.ensureAndConnect();
   const currentUser = window.API.getUser();
-  const socket = window.RCSocket.connect();
+  window.UI.updateSidebarUser(currentUser);
 
   let activeCallId = null;
   let peerUserId = null;
