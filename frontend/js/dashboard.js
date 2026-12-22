@@ -162,7 +162,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       <div class="activity-item">
         <span class="status-dot online" style="margin-top:6px;"></span>
         <div style="min-width:0;flex:1;">
-          <div class="small" style="color:#e2e8f0;">${window.UI.escapeHtml(a.description)}</div>
+          <div class="small" style="color:#000000;">${window.UI.escapeHtml(a.description)}</div>
           <div class="xs muted">${window.UI.formatDate(a.created_at)}</div>
         </div>
       </div>

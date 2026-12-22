@@ -129,7 +129,7 @@
               <p class="xs muted" style="margin-bottom:10px;">
                 Browser screen sharing provides live viewing. For real OS mouse &amp; keyboard injection on the host computer, run the permission-controlled Desktop Agent:
               </p>
-              <div style="background:rgba(4,7,18,0.85);border:1px solid var(--border-subtle);border-radius:10px;padding:10px 12px;font-size:0.75rem;overflow-x:auto;" class="mono" id="agent-cmd-box">
+              <div style="background:#fff7ed;border:1.5px solid #f97316;border-radius:10px;padding:10px 12px;font-size:0.75rem;overflow-x:auto;color:#000000;" class="mono" id="agent-cmd-box">
                 npm run agent -- --session &lt;CODE&gt;
               </div>
               <button class="btn btn-glass btn-sm" style="width:100%;margin-top:10px;" id="copy-agent-cmd">Copy Agent Command</button>
@@ -154,8 +154,8 @@
     <div class="modal-card">
       <h3 class="modal-title">Incoming Remote Connection Request</h3>
       <p class="muted small" style="margin-bottom:14px;">
-        <strong id="perm-guest-name" style="color:#fff;">A user</strong> wants to connect to session
-        <span class="mono" id="perm-session-code" style="color:#a5b4fc;"></span>.
+        <strong id="perm-guest-name" style="color:#000000;">A user</strong> wants to connect to session
+        <span class="mono" id="perm-session-code" style="color:#c2410c;font-weight:700;"></span>.
       </p>
       <label style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;background:rgba(99,102,241,0.1);border:1px solid rgba(129,140,248,0.25);cursor:pointer;">
         <input type="checkbox" id="perm-grant-control" checked />
@@ -173,8 +173,8 @@
     <div class="modal-card">
       <h3 class="modal-title">Remote Control Requested</h3>
       <p class="muted small" style="margin-bottom:14px;">
-        <strong id="ctrl-guest-name" style="color:#fff;">Your peer</strong> is asking for mouse &amp; keyboard control in session
-        <span class="mono" id="ctrl-session-code" style="color:#a5b4fc;"></span>.
+        <strong id="ctrl-guest-name" style="color:#000000;">Your peer</strong> is asking for mouse &amp; keyboard control in session
+        <span class="mono" id="ctrl-session-code" style="color:#c2410c;font-weight:700;"></span>.
       </p>
       <div class="modal-actions">
         <button class="btn btn-danger" id="ctrl-decline-btn">Decline</button>

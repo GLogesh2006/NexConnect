@@ -199,7 +199,7 @@
             <div class="voice-avatar">${this.escapeHtml(this.initials(callerName))}</div>
           </div>
           <h3 class="modal-title">Incoming Voice Call</h3>
-          <p class="muted small">${this.escapeHtml(callerName || 'Remote Peer')} is calling you${sessionCode ? ` in session <span class="mono" style="color:#a5b4fc;">${this.escapeHtml(sessionCode)}</span>` : ''}.</p>
+          <p class="muted small">${this.escapeHtml(callerName || 'Remote Peer')} is calling you${sessionCode ? ` in session <span class="mono" style="color:#c2410c;font-weight:700;">${this.escapeHtml(sessionCode)}</span>` : ''}.</p>
           <div class="call-controls" style="margin-top:22px;">
             <button class="call-btn end" id="g-reject-call" title="Reject Call">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
