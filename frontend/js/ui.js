@@ -64,8 +64,13 @@
         container.id = 'toast-container';
         document.body.appendChild(container);
       }
+      // Deduplicate identical active toasts so they never stack repeatedly
+      const existing = Array.from(container.children).find((c) => c.dataset.msg === message);
+      if (existing) return;
+
       const el = document.createElement('div');
       el.className = `toast ${type}`;
+      el.dataset.msg = message;
       el.innerHTML = `<div style="flex:1;">${this.escapeHtml(message)}</div>`;
       container.appendChild(el);
       setTimeout(() => {
