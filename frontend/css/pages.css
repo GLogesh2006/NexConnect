@@ -7,8 +7,9 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  background: #ffedd5;
-  border-bottom: 2px solid #f97316;
+  background: rgba(23, 25, 29, 0.92);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(216, 195, 165, 0.14);
 }
 
 .landing-nav-inner {
@@ -58,9 +59,9 @@
   gap: 8px;
   padding: 6px 14px;
   border-radius: 99px;
-  background: #e0e7ff;
-  border: 1px solid #a5b4fc;
-  color: #1e1b4b;
+  background: rgba(0, 132, 255, 0.15);
+  border: 1px solid rgba(0, 132, 255, 0.45);
+  color: #e8decb;
   font-size: 0.8rem;
   font-weight: 600;
   margin-bottom: 22px;
@@ -120,18 +121,18 @@
   position: relative;
   z-index: 1;
   border-radius: 22px;
-  background: #fed7aa;
-  border: 2px solid #f97316;
+  background: #222733;
+  border: 1.5px solid #0084ff;
   overflow: hidden;
-  box-shadow: 0 20px 50px rgba(30, 24, 15, 0.12);
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.45);
 }
 .stage-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: #fdba74;
-  border-bottom: 1.5px solid #f97316;
+  background: #1b1f28;
+  border-bottom: 1px solid rgba(232, 222, 203, 0.14);
 }
 .window-dots {
   display: flex;
@@ -148,13 +149,13 @@
 
 .stage-body {
   padding: 20px;
-  background: #fed7aa;
+  background: #222733;
 }
 .stage-screen {
   height: 230px;
   border-radius: 14px;
-  border: 1.5px solid #f97316;
-  background: #fff7ed;
+  border: 1px solid rgba(232, 222, 203, 0.16);
+  background: #161920;
   padding: 18px;
   display: flex;
   flex-direction: column;
@@ -168,8 +169,8 @@
   margin-top: 14px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: #fff7ed;
-  border: 1.5px solid #f97316;
+  background: #1b1f28;
+  border: 1px solid rgba(232, 222, 203, 0.14);
 }
 .wave-mini {
   display: flex;
@@ -356,7 +357,7 @@
   font-size: 1.95rem;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #111827;
+  color: #e8decb;
 }
 
 .device-item {
@@ -366,8 +367,8 @@
   gap: 12px;
   padding: 13px 14px;
   border-radius: 12px;
-  background: #fff7ed;
-  border: 1.5px solid #fb923c;
+  background: #1b1f28;
+  border: 1px solid rgba(232, 222, 203, 0.15);
   margin-bottom: 10px;
   transition: border-color var(--transition);
 }
@@ -394,8 +395,8 @@
 
 .remote-viewport {
   position: relative;
-  background: #ffedd5;
-  border: 2px solid #f97316;
+  background: #17191D;
+  border: 1.5px solid #2979FF;
   border-radius: var(--radius-lg);
   overflow: hidden;
   min-height: 490px;
@@ -455,9 +456,9 @@
   gap: 8px;
   padding: 6px 12px;
   border-radius: 99px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #111827;
-  border: 1.5px solid var(--border-subtle);
+  background: rgba(22, 25, 32, 0.88);
+  color: #e8decb;
+  border: 1px solid #0084ff;
   backdrop-filter: blur(10px);
   font-size: 0.78rem;
   font-weight: 600;
@@ -588,11 +589,11 @@
 
 /* -------- File Transfer -------- */
 .dropzone {
-  border: 2px dashed #ea580c;
+  border: 2px dashed #0084ff;
   border-radius: var(--radius-lg);
   padding: 40px 24px;
   text-align: center;
-  background: #fff7ed;
+  background: #1b1f28;
   cursor: pointer;
   transition: all var(--transition);
 }

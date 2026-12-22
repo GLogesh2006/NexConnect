@@ -30,6 +30,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const cursorIndicator = document.getElementById('cursor-indicator');
 
   const sessionCodeBadge = document.getElementById('session-code-badge');
+  const copySessionBtn = document.getElementById('copy-session-btn');
   const connStateBadge = document.getElementById('conn-state-badge');
   const disconnectBtn = document.getElementById('disconnect-btn');
 
@@ -89,12 +90,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     },
     onRemoteAudioStream(stream) {
       remoteAudioEl.srcObject = stream;
+      remoteAudioEl.muted = false;
+      remoteAudioEl.volume = 1;
       remoteAudioEl.play().catch(() => {});
       setVoiceActiveUI(true);
     },
     onVoiceState(state) {
       if (state === 'connected') {
-        infoVoice.innerHTML = '<span class="badge badge-active">Voice Active</span>';
+        infoVoice.innerHTML = '<span class="badge badge-active">Voice Connected</span>';
+      } else if (state === 'connecting') {
+        infoVoice.innerHTML = '<span class="badge badge-ringing">Connecting Audio...</span>';
       } else if (state === 'closed' || state === 'failed') {
         setVoiceActiveUI(false);
       }
@@ -160,7 +165,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       sessionCodeBadge.className = 'badge badge-info mono';
       sessionCodeBadge.textContent = currentSession.session_code;
-      infoRole.textContent = role === 'host' ? 'Host (Sharing Computer)' : 'Guest (Remote Viewer)';
+      if (copySessionBtn) copySessionBtn.classList.remove('hidden');
+      infoRole.textContent = role === 'host' ? 'Host (Your Computer)' : 'Guest (Remote Viewer)';
       infoPeer.textContent = peerName || 'Waiting for peer to join...';
       agentCmdBox.textContent = `npm run agent -- --session ${currentSession.session_code}`;
 
@@ -595,6 +601,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   disconnectBtn.addEventListener('click', async () => {
     if (!currentSession) return;
+    if (!window.confirm(`Disconnect from session ${currentSession.session_code}?`)) return;
     const code = currentSession.session_code;
     socket.emit('session:end', { sessionCode: code });
     await window.API.post(`/api/sessions/${encodeURIComponent(code)}/end`).catch(() => {});
@@ -604,15 +611,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     currentSession = null;
     sessionCodeBadge.textContent = 'No Active Session';
     sessionCodeBadge.className = 'badge badge-offline mono';
+    if (copySessionBtn) copySessionBtn.classList.add('hidden');
     disconnectBtn.classList.add('hidden');
+    setConnBadge('offline', 'Disconnected');
   });
+
+  if (copySessionBtn) {
+    copySessionBtn.addEventListener('click', () => {
+      if (currentSession) window.UI.copyText(currentSession.session_code, `Copied Code ID: ${currentSession.session_code}`);
+    });
+  }
 
   document.getElementById('copy-agent-cmd').addEventListener('click', () => {
     window.UI.copyText(agentCmdBox.textContent.trim(), 'Copied Desktop Agent command.');
   });
 
-  // Quick file transfer inside session
-  document.getElementById('quick-send-file-btn').addEventListener('click', async () => {
+  const quickSendFileBtn = document.getElementById('quick-send-file-btn');
+  if (quickSendFileBtn) quickSendFileBtn.addEventListener('click', async () => {
     const fileInput = document.getElementById('quick-file-input');
     const file = fileInput.files?.[0];
     if (!file) return window.UI.toast('Select a file first.', 'warning');

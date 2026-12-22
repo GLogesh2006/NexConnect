@@ -3,210 +3,248 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RemoteConnect Pro — Remote Desktop with Integrated Voice Communication</title>
+  <title>NexConnect — Remote Desktop &amp; Voice</title>
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/css/styles.css" />
   <link rel="stylesheet" href="/css/pages.css" />
+  <style>
+    .nx-header {
+      border-bottom: 1px solid rgba(216, 195, 165, 0.14);
+      background: rgba(23, 25, 29, 0.92);
+      backdrop-filter: blur(12px);
+    }
+    .nx-header-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .nx-main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 52px 24px 64px;
+    }
+    .nx-hero {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 42px;
+    }
+    .nx-hero h1 {
+      font-size: clamp(2rem, 4vw, 2.9rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #F5F3EF;
+      margin-bottom: 12px;
+      line-height: 1.12;
+    }
+    .nx-hero p {
+      color: #D8C3A5;
+      font-size: 1rem;
+    }
+    .nx-two-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      align-items: stretch;
+    }
+    .nx-card {
+      background: #252525;
+      border: 1px solid rgba(216, 195, 165, 0.18);
+      border-radius: 20px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.22s ease, transform 0.22s ease;
+    }
+    .nx-card:hover {
+      border-color: rgba(41, 121, 255, 0.65);
+      transform: translateY(-2px);
+    }
+    .nx-step-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #D8C3A5;
+      margin-bottom: 10px;
+    }
+    .nx-card h2 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #F5F3EF;
+      margin-bottom: 8px;
+    }
+    .nx-code-box {
+      background: #17191D;
+      border: 1px solid rgba(216, 195, 165, 0.2);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin: 18px 0 14px;
+      text-align: center;
+    }
+    .nx-code-value {
+      font-family: var(--font-mono);
+      font-size: clamp(1.55rem, 3vw, 2.05rem);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #F5F3EF;
+    }
+    .nx-status-line {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.84rem;
+      color: #D8C3A5;
+      margin-top: 8px;
+    }
+    .nx-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+    @media (max-width: 820px) {
+      .nx-two-grid {
+        grid-template-columns: 1fr;
+      }
+      .nx-main {
+        padding: 32px 18px 48px;
+      }
+    }
+  </style>
 </head>
 <body>
-  <header class="landing-nav">
-    <div class="landing-nav-inner">
+  <header class="nx-header">
+    <div class="nx-header-inner">
       <a href="/index.html" class="brand" style="padding:0;">
-        <img src="/assets/logo.svg" alt="RemoteConnect Pro" />
+        <img src="/assets/logo.svg" alt="NexConnect" />
         <span class="brand-text">
-          <span class="brand-name">RemoteConnect</span>
-          <span class="brand-tag">Pro Suite</span>
+          <span class="brand-name" style="color:#F5F3EF;">NexConnect</span>
+          <span class="brand-tag" style="color:#D8C3A5;">Remote Desktop &amp; Voice</span>
         </span>
       </a>
-      <nav class="landing-links">
-        <a href="#features">Features</a>
-        <a href="#how-it-works">How It Works</a>
-        <a href="#security">Security</a>
-      </nav>
-      <div class="landing-actions">
-        <a href="/remote.html" class="btn btn-glass btn-sm">Remote Desktop</a>
-        <a href="/dashboard.html" class="btn btn-primary btn-sm">Open Dashboard</a>
-      </div>
+      <span class="badge badge-offline" id="socket-status">
+        <span class="status-dot offline"></span>Connecting...
+      </span>
     </div>
   </header>
 
-  <main>
-    <section class="container hero">
-      <div>
-        <div class="hero-pill">
-          <span class="status-dot online"></span>
-          WebRTC Screen Sharing + Built-in Voice Calling
-        </div>
-        <h1>Remote Desktop <span class="text-gradient">Reimagined</span> with Integrated Voice.</h1>
-        <p>
-          Access any computer across the internet with real-time WebRTC screen sharing,
-          permission-controlled mouse and keyboard automation, encrypted file transfer,
-          and crystal-clear built-in two-way audio—no third-party calling app needed.
-        </p>
-        <div class="hero-cta">
-          <a href="/dashboard.html" class="btn btn-primary btn-lg">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-            Launch Dashboard
-          </a>
-          <a href="/remote.html" class="btn btn-glass btn-lg">Remote Desktop</a>
-        </div>
-        <div class="hero-metrics">
-          <div class="hero-metric">
-            <strong>WebRTC P2P</strong>
-            <span>Low-Latency Streaming</span>
-          </div>
-          <div class="hero-metric">
-            <strong>Built-in Voice</strong>
-            <span>Two-Way Audio Tracks</span>
-          </div>
-          <div class="hero-metric">
-            <strong>MySQL 8.0</strong>
-            <span>Full Audit &amp; History</span>
-          </div>
-        </div>
-      </div>
+  <main class="nx-main">
+    <section class="nx-hero">
+      <h1>Instant Remote Desktop &amp; <span style="color:#2979FF;">Voice</span></h1>
+      <p>Share your screen, grant secure remote control, and talk in real time. Choose one of the two options below to begin.</p>
+    </section>
 
-      <div class="hero-stage">
-        <div class="stage-glow"></div>
-        <div class="stage-window">
-          <div class="stage-bar">
-            <div class="window-dots"><span></span><span></span><span></span></div>
-            <span class="xs mono muted">SESSION 842-910-374</span>
-            <span class="badge badge-online"><span class="status-dot online"></span>Live</span>
-          </div>
-          <div class="stage-body">
-            <div class="stage-screen">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span class="badge badge-info">Control Granted • Agent Active</span>
-                <span class="xs mono muted">60 FPS • 1080p</span>
-              </div>
-              <div style="text-align:center;margin:16px 0;">
-                <div style="width:54px;height:54px;border-radius:16px;background:rgba(99,102,241,0.2);border:1px solid rgba(129,140,248,0.4);display:inline-flex;align-items:center;justify-content:center;color:#a5b4fc;margin-bottom:10px;">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-                </div>
-                <div style="font-weight:700;font-size:1rem;">Design-Workstation-01</div>
-                <div class="xs muted">Permission-controlled remote viewport</div>
-              </div>
-              <div style="display:flex;gap:8px;justify-content:center;">
-                <span class="badge badge-online">Mouse &amp; Keyboard</span>
-                <span class="badge badge-info">DataChannel Files</span>
-              </div>
-            </div>
-            <div class="stage-dock">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <div class="wave-mini"><span></span><span></span><span></span><span></span><span></span></div>
-                <div>
-                  <div class="xs" style="font-weight:700;">Integrated Voice Call Active</div>
-                  <div class="xs muted">Full-duplex WebRTC audio • HD</div>
-                </div>
-              </div>
-              <span class="badge badge-active mono">04:18</span>
+    <section class="nx-two-grid">
+      <!-- OPTION 1: GENERATE CODE ID -->
+      <article class="nx-card">
+        <div>
+          <span class="nx-step-tag">Option 1 • Share Your Screen</span>
+          <h2>Generate Code ID</h2>
+          <p class="small" style="color:#D8C3A5;">
+            Create a unique session code and share it with the person who needs to view or control your computer.
+          </p>
+
+          <div class="nx-code-box">
+            <div class="nx-code-value" id="generated-code">--- --- ---</div>
+            <div class="nx-status-line" id="host-wait-status">
+              <span class="status-dot offline" id="host-wait-dot"></span>
+              <span id="host-wait-text">Click "Generate Code ID" to start</span>
             </div>
           </div>
         </div>
-      </div>
-    </section>
 
-    <section id="features" class="container section">
-      <div class="section-head">
-        <div class="section-eyebrow">Platform Capabilities</div>
-        <h2>Everything you need for modern remote support</h2>
-        <p class="muted">Engineered as a complete full-stack system with Node.js, Socket.IO, WebRTC, a native Desktop Agent, and MySQL 8.0 persistence.</p>
-      </div>
-      <div class="grid-3">
-        <article class="glass-card card-pad interactive">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-          </div>
-          <h3 style="margin-bottom:8px;">Real-Time Remote Desktop</h3>
-          <p class="muted small">High-frame-rate screen sharing via WebRTC with full-screen viewing, connection diagnostics, and instant secure disconnect.</p>
-        </article>
-        <article class="glass-card card-pad interactive">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-          </div>
-          <h3 style="margin-bottom:8px;">Built-In Voice Calling</h3>
-          <p class="muted small">Talk directly inside your remote session using WebRTC audio tracks, incoming call alerts, mute/unmute, speaker controls, and call duration logs.</p>
-        </article>
-        <article class="glass-card card-pad interactive">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          </div>
-          <h3 style="margin-bottom:8px;">Permission-Controlled Agent</h3>
-          <p class="muted small">Execute actual remote mouse and keyboard events via the companion Desktop Agent—strictly gated by explicit host permission approval.</p>
-        </article>
-        <article class="glass-card card-pad interactive">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          </div>
-          <h3 style="margin-bottom:8px;">Secure File Transfer</h3>
-          <p class="muted small">Transfer files over WebRTC DataChannel or server-verified uploads with real-time progress bars, extension blocking, and full MySQL history.</p>
-        </article>
-        <article class="glass-card card-pad interactive">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
-          </div>
-          <h3 style="margin-bottom:8px;">Session &amp; Call Audit Logs</h3>
-          <p class="muted small">Every connection, voice call, device, and file transfer is securely stored in MySQL 8.0 with timestamps, durations, and statuses.</p>
-        </article>
-        <article class="glass-card card-pad interactive">
-          <div class="feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          </div>
-          <h3 style="margin-bottom:8px;">Works Over the Internet</h3>
-          <p class="muted small">Socket.IO signaling and configurable STUN/TURN servers let two separate computers establish peer-to-peer WebRTC connections anywhere.</p>
-        </article>
-      </div>
-    </section>
+        <div class="nx-actions">
+          <button type="button" class="btn btn-primary" id="generate-code-btn" style="flex:1;">
+            Generate Code ID
+          </button>
+          <button type="button" class="btn btn-glass" id="copy-code-btn" disabled>
+            Copy ID
+          </button>
+          <button type="button" class="btn btn-success" id="start-session-btn" disabled style="width:100%;">
+            Start Session
+          </button>
+        </div>
+      </article>
 
-    <section id="how-it-works" class="container section">
-      <div class="section-head">
-        <div class="section-eyebrow">Simple Workflow</div>
-        <h2>Connect and collaborate in 3 steps</h2>
-      </div>
-      <div class="grid-3">
-        <div class="glass-card card-pad">
-          <div class="step-num">1</div>
-          <h3 style="margin-bottom:8px;">Generate Remote ID</h3>
-          <p class="muted small">Create your account and generate a unique Session Code or device Remote ID from the live dashboard.</p>
-        </div>
-        <div class="glass-card card-pad">
-          <div class="step-num">2</div>
-          <h3 style="margin-bottom:8px;">Approve Permission</h3>
-          <p class="muted small">When a peer requests access, review the notification and choose whether to allow viewing only or full desktop agent control.</p>
-        </div>
-        <div class="glass-card card-pad">
-          <div class="step-num">3</div>
-          <h3 style="margin-bottom:8px;">Control, Talk &amp; Transfer</h3>
-          <p class="muted small">Share screens in real time, start a built-in voice call right inside the session, and exchange files securely.</p>
-        </div>
-      </div>
-    </section>
+      <!-- OPTION 2: WRITE CODE ID -->
+      <article class="nx-card">
+        <div>
+          <span class="nx-step-tag">Option 2 • Join Another Computer</span>
+          <h2>Write Code ID</h2>
+          <p class="small" style="color:#D8C3A5;">
+            Enter the Code ID shared by the other user to send a connection request and start your session.
+          </p>
 
-    <section id="security" class="container section">
-      <div class="cta-banner">
-        <div class="section-eyebrow">Enterprise-Grade Security</div>
-        <h2 style="font-size:clamp(1.7rem,3vw,2.3rem);font-weight:800;margin-bottom:12px;">Zero unauthorized remote access. Built in from day one.</h2>
-        <p class="muted" style="max-width:620px;margin:0 auto 26px;">
-          Protected by bcrypt password hashing, server-revocable JWT authentication, rate-limited auth APIs,
-          explicit host approval gates, validated file uploads, and HTTPS-ready server deployment.
-        </p>
-        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-          <a href="/dashboard.html" class="btn btn-primary btn-lg">Open Dashboard</a>
-          <a href="/voice-call.html" class="btn btn-glass btn-lg">Voice Call Console</a>
+          <form id="connect-code-form" style="margin-top:20px;" novalidate>
+            <div class="form-group" style="margin-bottom:12px;">
+              <label class="form-label" for="peer-code-input">Enter Peer Code ID</label>
+              <input
+                id="peer-code-input"
+                type="text"
+                class="form-control mono"
+                placeholder="e.g. 482-910-374"
+                autocomplete="off"
+                style="font-size:1.15rem;padding:14px 16px;letter-spacing:0.08em;"
+                required
+              />
+              <span class="form-error" id="peer-code-error"></span>
+            </div>
+
+            <div class="nx-status-line" id="guest-conn-status" style="justify-content:flex-start;min-height:24px;margin-bottom:12px;">
+              <span class="status-dot offline" id="guest-status-dot"></span>
+              <span id="guest-status-text">Disconnected — enter a Code ID to connect</span>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg" id="connect-code-btn" style="width:100%;">
+              Connect
+            </button>
+          </form>
         </div>
-      </div>
+
+        <div class="xs" style="color:#A99B86;margin-top:18px;">
+          The host must accept your request before screen sharing or remote control begins.
+        </div>
+      </article>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
-      <span>&copy; 2026 RemoteConnect Pro. Full-Stack WebRTC Remote Desktop &amp; Voice Suite.</span>
-      <span class="muted xs">Node.js • Express • Socket.IO • WebRTC • MySQL 8.0</span>
+  <!-- Host Incoming Connection Request Modal -->
+  <div class="modal-backdrop hidden" id="home-perm-modal">
+    <div class="modal-card">
+      <h3 class="modal-title">Incoming Connection Request</h3>
+      <p class="small" style="color:#D8C3A5;margin-bottom:14px;">
+        <strong id="home-perm-guest" style="color:#F5F3EF;">A user</strong> wants to connect to your session
+        <span class="mono" id="home-perm-code" style="color:#2979FF;font-weight:700;"></span>.
+      </p>
+      <label style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;background:#17191D;border:1px solid rgba(216,195,165,0.2);cursor:pointer;">
+        <input type="checkbox" id="home-perm-control" checked />
+        <span class="small" style="color:#F5F3EF;">Allow remote mouse &amp; keyboard control</span>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-danger" id="home-perm-reject">Reject</button>
+        <button type="button" class="btn btn-primary" id="home-perm-accept">Accept &amp; Open Session</button>
+      </div>
     </div>
-  </footer>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/socket.js"></script>
+  <script src="/js/home.js"></script>
 </body>
 </html>
