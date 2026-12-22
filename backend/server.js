@@ -22,6 +22,7 @@ const { registerSignaling } = require('./sockets/signaling');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
+app.set('trust proxy', 1);
 
 const PORT = Number(process.env.PORT || 5000);
 const HOST = process.env.HOST || '0.0.0.0';

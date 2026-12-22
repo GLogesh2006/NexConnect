@@ -16,7 +16,9 @@ const pool = mysql.createPool({
   // Required by mysql2 when connecting to local MySQL 8.0 caching_sha2_password without TLS
   allowPublicKeyRetrieval:
     process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL !== 'false' &&
-    ['127.0.0.1', 'localhost'].includes(process.env.DB_HOST || '127.0.0.1')
+    ['127.0.0.1', 'localhost'].includes(process.env.DB_HOST || '127.0.0.1'),
+  // Enable TLS for cloud MySQL providers (Aiven, TiDB, Railway, etc.) when DB_SSL=true
+  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined
 });
 
 async function testConnection() {
