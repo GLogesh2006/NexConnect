@@ -9,7 +9,7 @@ import json
 import pyautogui
 import websockets
 
-pyautogui.FAILSAFE = False
+pyautogui.FAILSAFE = True
 pyautogui.PAUSE = 0
 
 SCREEN_W, SCREEN_H = pyautogui.size()
@@ -32,6 +32,7 @@ KEY_MAP = {
     "Shift": "shift",
     "Control": "ctrl",
     "Alt": "alt",
+    "Meta": "win",
 }
 
 
@@ -53,11 +54,28 @@ def execute_input(event: dict):
     elif t == "dblclick":
         pyautogui.doubleClick(x=px, y=py)
     elif t == "wheel":
-        delta = int(-float(event.get("deltaY", 0)))
-        if delta != 0:
-            pyautogui.scroll(delta)
+        delta_y = int(-float(event.get("deltaY", 0)))
+        delta_x = int(float(event.get("deltaX", 0)))
+        if delta_y != 0:
+            pyautogui.scroll(delta_y)
+        if delta_x != 0 and hasattr(pyautogui, "hscroll"):
+            pyautogui.hscroll(delta_x)
     elif t == "keydown":
         key = event.get("key", "")
+        mods = []
+        if event.get("ctrlKey"):
+            mods.append("ctrl")
+        if event.get("altKey"):
+            mods.append("alt")
+        if event.get("shiftKey") and len(key) > 1:
+            mods.append("shift")
+
+        if mods and key not in ("Control", "Alt", "Shift", "Meta"):
+            target = KEY_MAP.get(key, key.lower() if len(key) == 1 else "")
+            if target:
+                pyautogui.hotkey(*mods, target)
+            return
+
         if len(key) == 1 and not event.get("ctrlKey") and not event.get("altKey") and not event.get("metaKey"):
             pyautogui.write(key)
         elif key in KEY_MAP:

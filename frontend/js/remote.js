@@ -165,13 +165,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function describeInputEvent(ev) {
     if (!ev) return 'Input';
-    if (ev.type === 'mousemove') return 'Mouse Move';
-    if (ev.type === 'mousedown') return ev.button === 2 ? 'Right Click' : (ev.button === 1 ? 'Middle Click' : 'Left Click');
-    if (ev.type === 'mouseup') return 'Mouse Release';
-    if (ev.type === 'dblclick') return 'Double Click';
-    if (ev.type === 'wheel') return 'Mouse Scroll';
-    if (ev.type === 'keydown') return `Key Press (${ev.key || ''})`;
-    if (ev.type === 'keyup') return `Key Release (${ev.key || ''})`;
+    const pctX = ev.x !== undefined ? `${Math.round(ev.x * 100)}%` : '';
+    const pctY = ev.y !== undefined ? `${Math.round(ev.y * 100)}%` : '';
+    const coords = pctX && pctY ? ` (${pctX}, ${pctY})` : '';
+    if (ev.type === 'mousemove') return `Mouse Move${coords}`;
+    if (ev.type === 'mousedown') return `${ev.button === 2 ? 'Right Click' : (ev.button === 1 ? 'Middle Click' : 'Left Click')}${coords}`;
+    if (ev.type === 'mouseup') return `Mouse Release${coords}`;
+    if (ev.type === 'dblclick') return `Double Click${coords}`;
+    if (ev.type === 'wheel') return (Number(ev.deltaY) || 0) >= 0 ? 'Scroll Down' : 'Scroll Up';
+    if (ev.type === 'keydown') return ev.key && ev.key.length === 1 && !ev.ctrlKey && !ev.altKey ? 'Typing...' : `Key Press: ${ev.key || ''}`;
+    if (ev.type === 'keyup') return `Key Release: ${ev.key || ''}`;
     return ev.type;
   }
 
@@ -447,11 +450,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (peer && !peer.destroyed) peer.destroy();
 
     peer = window.NXPeer.createPeer(myId, {
-      onOpen() {
+      onOpen(id) {
         if (role === 'host') {
+          console.log('Host registered as:', id);
           setConnBadge('busy', 'Waiting for peer...');
           connectLocalAgent();
         } else {
+          console.log('Guest registered as:', id);
           connectToHostWithRetry();
         }
       },
@@ -463,15 +468,18 @@ document.addEventListener('DOMContentLoaded', () => {
       },
       onDisconnected() {
         setConnBadge('busy', 'Reconnecting...');
+        if (peer && !peer.destroyed) {
+          try { peer.reconnect(); } catch { /* ignore */ }
+        }
       },
       onError(err) {
-        if (err?.type === 'unavailable-id' && role === 'host' && attempt < 5) {
-          // Wait briefly for previous index.html peer socket to close on PeerJS cloud
-          setTimeout(() => initSessionPeer(attempt + 1), 650);
+        console.error('PeerJS error on remote.html:', err?.type, err);
+        if (err?.type === 'unavailable-id' && role === 'host' && attempt < 12) {
+          // Wait for previous index.html peer socket to close on PeerJS cloud
+          setTimeout(() => initSessionPeer(attempt + 1), 750);
           return;
         }
         if (err?.type === 'peer-unavailable' && role === 'guest') {
-          // Handled by guest retry loop
           return;
         }
         window.UI.toast(err?.message || 'PeerJS connection error.', 'error');
@@ -715,8 +723,26 @@ document.addEventListener('DOMContentLoaded', () => {
   function getNormalizedCoords(e) {
     const rect = videoEl.getBoundingClientRect();
     if (!rect.width || !rect.height) return null;
-    const x = (e.clientX - rect.left) / rect.width;
-    const y = (e.clientY - rect.top) / rect.height;
+    // Account for object-fit: contain letterboxing/pillarboxing so clicks land on the exact pixel
+    const vw = videoEl.videoWidth || rect.width;
+    const vh = videoEl.videoHeight || rect.height;
+    const elemRatio = rect.width / rect.height;
+    const videoRatio = vw / vh;
+    let renderW = rect.width;
+    let renderH = rect.height;
+    let offsetX = 0;
+    let offsetY = 0;
+    if (elemRatio > videoRatio) {
+      renderH = rect.height;
+      renderW = renderH * videoRatio;
+      offsetX = (rect.width - renderW) / 2;
+    } else {
+      renderW = rect.width;
+      renderH = renderW / videoRatio;
+      offsetY = (rect.height - renderH) / 2;
+    }
+    const x = (e.clientX - rect.left - offsetX) / renderW;
+    const y = (e.clientY - rect.top - offsetY) / renderH;
     if (x < 0 || x > 1 || y < 0 || y > 1) return null;
     return { x, y };
   }
@@ -747,7 +773,7 @@ document.addEventListener('DOMContentLoaded', () => {
   videoEl.addEventListener('wheel', (e) => {
     if (role !== 'guest' || !controlUnlocked) return;
     e.preventDefault();
-    emitRemoteInput({ type: 'wheel', deltaY: e.deltaY });
+    emitRemoteInput({ type: 'wheel', deltaX: e.deltaX, deltaY: e.deltaY });
   }, { passive: false });
   videoEl.addEventListener('contextmenu', (e) => {
     if (role === 'guest' && controlUnlocked) e.preventDefault();

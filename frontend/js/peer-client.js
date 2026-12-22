@@ -11,8 +11,12 @@
     { urls: 'stun:stun.cloudflare.com:3478' }
   ];
 
+  function normalizeId(id) {
+    return String(id || '').replace(/\D/g, '').slice(0, 9);
+  }
+
   function normalizeDigits(code) {
-    return String(code || '').replace(/[^0-9]/g, '').slice(0, 9);
+    return normalizeId(code);
   }
 
   function formatCode(digits) {
@@ -31,7 +35,7 @@
   }
 
   function hostPeerId(code) {
-    const d = normalizeDigits(code);
+    const d = normalizeId(code);
     return d ? `nexconnect-${d}` : '';
   }
 
@@ -49,7 +53,10 @@
     const opts = {
       debug: 1,
       config: {
-        iceServers: ICE_SERVERS,
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' }
+        ],
         iceCandidatePoolSize: 4
       }
     };
@@ -111,6 +118,7 @@
 
   window.NXPeer = {
     ICE_SERVERS,
+    normalizeId,
     normalizeDigits,
     formatCode,
     generateCode,

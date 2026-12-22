@@ -80,7 +80,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       activePeer = window.NXPeer.createPeer(hostId, {
-        onOpen() {
+        onOpen(id) {
+          console.log('Host registered as:', id);
           activeHostedCode = code;
           generatedCodeEl.textContent = code;
           copyBtn.disabled = false;
@@ -173,7 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     peerCodeError.textContent = '';
 
-    const digits = window.NXPeer.normalizeDigits(peerCodeInput.value);
+    const digits = window.NXPeer.normalizeId(peerCodeInput.value);
     if (digits.length !== 9) {
       peerCodeError.textContent = 'Please enter a valid 9-digit Code ID (e.g. 839-568-224 or 839568224).';
       return;
@@ -187,66 +188,80 @@ document.addEventListener('DOMContentLoaded', () => {
     setGuestStatus('busy', 'Connecting to host...');
 
     const startConnect = () => {
-      const conn = activePeer.connect(targetHostId, { reliable: true });
+      if (!activePeer || !activePeer.open) return;
+      console.log('Guest connecting to:', targetHostId);
       let settled = false;
+      let retryTimer = null;
 
       const failTimer = setTimeout(() => {
         if (settled) return;
         settled = true;
+        if (retryTimer) clearTimeout(retryTimer);
+        console.error('PeerJS connection timeout. Target ID:', targetHostId);
         connectBtn.disabled = false;
         connectBtn.textContent = 'Connect';
         setGuestStatus('offline', 'Host did not respond — check the Code ID and ensure Host is online');
         peerCodeError.textContent = 'Could not reach that Code ID. Ask the Host to keep their page open.';
       }, 10000);
 
-      conn.on('open', () => {
-        conn.send({
-          type: 'connect-request',
-          guestLabel: 'Remote Peer',
-          sessionCode: formatted
+      const attemptConnect = () => {
+        if (settled || !activePeer || activePeer.destroyed || !activePeer.open) return;
+        const conn = activePeer.connect(targetHostId, { reliable: true });
+
+        conn.on('open', () => {
+          conn.send({
+            type: 'connect-request',
+            guestLabel: 'Remote Peer',
+            sessionCode: formatted
+          });
+          setGuestStatus('busy', 'Request sent — waiting for Host to accept...');
         });
-        setGuestStatus('busy', 'Request sent — waiting for Host to accept...');
-      });
 
-      conn.on('data', (msg) => {
-        if (!msg || typeof msg !== 'object') return;
-        if (msg.type === 'connect-accepted') {
-          settled = true;
-          clearTimeout(failTimer);
-          setGuestStatus('online', 'Accepted! Opening session...');
-          setTimeout(() => {
-            if (activePeer && !activePeer.destroyed) activePeer.destroy();
-            window.location.href = `/remote.html?session=${encodeURIComponent(formatted)}&role=guest&approved=1&ctrl=${msg.controlUnlocked ? '1' : '0'}`;
-          }, 200);
-        } else if (msg.type === 'connect-rejected') {
-          settled = true;
-          clearTimeout(failTimer);
-          connectBtn.disabled = false;
-          connectBtn.textContent = 'Connect';
-          setGuestStatus('offline', 'Connection rejected by Host');
-          peerCodeError.textContent = 'The Host declined your connection request.';
-        }
-      });
+        conn.on('data', (msg) => {
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.type === 'connect-accepted') {
+            settled = true;
+            clearTimeout(failTimer);
+            setGuestStatus('online', 'Accepted! Opening session...');
+            setTimeout(() => {
+              if (activePeer && !activePeer.destroyed) activePeer.destroy();
+              window.location.href = `/remote.html?session=${encodeURIComponent(formatted)}&role=guest&approved=1&ctrl=${msg.controlUnlocked ? '1' : '0'}`;
+            }, 200);
+          } else if (msg.type === 'connect-rejected') {
+            settled = true;
+            clearTimeout(failTimer);
+            connectBtn.disabled = false;
+            connectBtn.textContent = 'Connect';
+            setGuestStatus('offline', 'Connection rejected by Host');
+            peerCodeError.textContent = 'The Host declined your connection request.';
+          }
+        });
 
-      conn.on('error', () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(failTimer);
-        connectBtn.disabled = false;
-        connectBtn.textContent = 'Connect';
-        setGuestStatus('offline', 'Disconnected — check the Code ID and try again');
-        peerCodeError.textContent = 'Could not connect to that Code ID.';
-      });
+        conn.on('error', (err) => {
+          console.error('PeerJS DataChannel error. Target:', targetHostId, 'Type:', err?.type, err);
+          if (!settled) {
+            retryTimer = setTimeout(attemptConnect, 1200);
+          }
+        });
+      };
+
+      attemptConnect();
     };
 
     if (!activePeer || activePeer.destroyed || !activePeer.open) {
       if (activePeer && !activePeer.destroyed) activePeer.destroy();
       activePeer = window.NXPeer.createPeer(window.NXPeer.guestPeerId(digits), {
-        onOpen() {
+        onOpen(id) {
+          console.log('Guest registered as:', id);
           setOnlineBadge(true, 'Online');
           startConnect();
         },
         onError(err) {
+          console.error('PeerJS Guest error. Target:', targetHostId, 'Type:', err?.type, err);
+          if (err?.type === 'peer-unavailable') {
+            // Let the 10s retry timer handle transient Host transition
+            return;
+          }
           connectBtn.disabled = false;
           connectBtn.textContent = 'Connect';
           setGuestStatus('offline', 'Disconnected — could not reach PeerJS signaling');
