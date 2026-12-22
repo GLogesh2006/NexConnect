@@ -138,7 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     try {
-      const ws = new WebSocket('ws://localhost:9001');
+      const ws = new WebSocket('ws://127.0.0.1:9001');
       ws.onopen = () => {
         localAgentWs = ws;
         localAgentAttached = true;
