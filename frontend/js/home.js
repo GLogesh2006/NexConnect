@@ -16,6 +16,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     backendForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const val = backendInput.value.trim();
+      if (window.location.protocol === 'https:' && /^http:\/\//i.test(val)) {
+        window.UI.toast(
+          'Browser blocks http:// inside an https:// site. Open http://localhost:5000 directly in your address bar, or enter an https:// backend URL (e.g. Render).',
+          'error',
+          6000
+        );
+        return;
+      }
       window.API.setBaseUrl(val);
       window.API.clearSession();
       window.location.reload();
