@@ -207,6 +207,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     connectByCode(code);
   });
 
+  // Quick Voice Call form
+  const quickVoiceForm = document.getElementById('quick-voice-form');
+  if (quickVoiceForm) {
+    quickVoiceForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const peer = document.getElementById('quick-voice-id').value.trim();
+      window.location.href = peer
+        ? `/voice-call.html?peer=${encodeURIComponent(peer)}`
+        : '/voice-call.html';
+    });
+  }
+
   // Register device modal
   const modal = document.getElementById('device-modal');
   document.getElementById('add-device-btn').addEventListener('click', () => modal.classList.remove('hidden'));
