@@ -120,8 +120,15 @@ app.use('/api/sessions', sessionRoutes);
 app.use('/api/calls', callRoutes);
 app.use('/api/files', fileRoutes);
 
-// Serve Frontend Static Files
-app.use(express.static(FRONTEND_DIR));
+// Serve Frontend Static Files (disable aggressive browser caching so updates show immediately)
+app.use(
+  express.static(FRONTEND_DIR, {
+    etag: true,
+    setHeaders: (res) => {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    }
+  })
+);
 
 // Handle unknown API routes as JSON 404
 app.use('/api', notFoundHandler);
