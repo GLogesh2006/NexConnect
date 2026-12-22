@@ -234,7 +234,11 @@
   const API = {
     getBaseUrl() {
       const envUrl = (window.NEXCONNECT_BACKEND_URL || '').trim();
-      const storedUrl = (localStorage.getItem(BACKEND_URL_KEY) || '').trim();
+      let storedUrl = (localStorage.getItem(BACKEND_URL_KEY) || '').trim();
+      if (window.location.protocol === 'https:' && /^http:\/\//i.test(storedUrl)) {
+        localStorage.removeItem(BACKEND_URL_KEY);
+        storedUrl = '';
+      }
       return (storedUrl || envUrl).replace(/\/$/, '');
     },
 
