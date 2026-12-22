@@ -21,6 +21,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const videoEl = document.getElementById('remote-video');
   const viewportEl = document.getElementById('remote-viewport');
   const placeholderEl = document.getElementById('viewport-placeholder');
+  const broadcastingPanel = document.getElementById('broadcasting-panel');
+  const toggleSelfPreviewBtn = document.getElementById('toggle-self-preview-btn');
+  const stopShareInlineBtn = document.getElementById('stop-share-inline-btn');
   const overlayEl = document.getElementById('stream-overlay');
   const overlayText = document.getElementById('stream-overlay-text');
   const cursorIndicator = document.getElementById('cursor-indicator');
@@ -49,7 +52,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     onLocalStream(stream) {
       videoEl.srcObject = stream;
       videoEl.muted = true;
+      videoEl.classList.add('hidden');
       placeholderEl.classList.add('hidden');
+      broadcastingPanel.classList.remove('hidden');
       overlayEl.classList.remove('hidden');
       overlayText.textContent = 'Sharing Your Screen';
       stopShareBtn.disabled = false;
@@ -64,6 +69,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     onRemoteScreenStream(stream) {
       videoEl.srcObject = stream;
       videoEl.muted = false;
+      videoEl.classList.remove('hidden');
+      broadcastingPanel.classList.add('hidden');
       placeholderEl.classList.add('hidden');
       overlayEl.classList.remove('hidden');
       overlayText.textContent = `Viewing ${peerName || 'Remote Screen'}`;
@@ -96,6 +103,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function resetVideoView() {
     videoEl.srcObject = null;
+    videoEl.classList.remove('hidden');
+    broadcastingPanel.classList.add('hidden');
     placeholderEl.classList.remove('hidden');
     overlayEl.classList.add('hidden');
     stopShareBtn.disabled = true;
@@ -457,6 +466,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     rtc.stopScreenShare();
     resetVideoView();
   });
+
+  if (stopShareInlineBtn) {
+    stopShareInlineBtn.addEventListener('click', () => {
+      rtc.stopScreenShare();
+      resetVideoView();
+    });
+  }
+
+  if (toggleSelfPreviewBtn) {
+    toggleSelfPreviewBtn.addEventListener('click', () => {
+      const hidden = videoEl.classList.toggle('hidden');
+      broadcastingPanel.classList.toggle('hidden', !hidden);
+    });
+  }
 
   toggleControlBtn.addEventListener('click', () => {
     if (!currentSession || role !== 'host') return;

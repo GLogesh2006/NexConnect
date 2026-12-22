@@ -53,6 +53,19 @@
                   <button class="btn btn-glass" id="quick-share-btn" disabled>Share My Screen</button>
                 </div>
               </div>
+              <div class="remote-placeholder hidden" id="broadcasting-panel">
+                <div style="width:64px;height:64px;border-radius:50%;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.45);display:inline-flex;align-items:center;justify-content:center;color:#34d399;margin:0 auto 14px;">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                </div>
+                <h3 style="margin-bottom:6px;">Your Screen Is Live</h3>
+                <p class="muted small" style="margin-bottom:18px;">
+                  Self-preview is hidden to prevent infinite mirror tunnels. Your peer sees your shared screen in real time.
+                </p>
+                <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                  <button class="btn btn-glass btn-sm" id="toggle-self-preview-btn">Show Self-Preview</button>
+                  <button class="btn btn-danger btn-sm" id="stop-share-inline-btn">Stop Sharing</button>
+                </div>
+              </div>
             </div>
 
             <!-- Control Toolbar -->
