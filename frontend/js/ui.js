@@ -99,11 +99,6 @@
     },
 
     requireAuth() {
-      const token = window.API.getToken();
-      if (!token) {
-        window.location.href = '/login.html';
-        return false;
-      }
       return true;
     },
 
@@ -111,7 +106,7 @@
       const sidebar = document.getElementById('sidebar');
       if (!sidebar) return;
       const activePage = document.body.dataset.page || '';
-      const user = window.API.getUser() || { full_name: 'Account', email: '' };
+      const user = window.API.getUser() || { full_name: 'Workspace User', email: 'RemoteConnect Pro' };
 
       sidebar.innerHTML = `
         <a href="/dashboard.html" class="brand">
@@ -139,8 +134,8 @@
             </div>
           </div>
           <button class="btn btn-glass btn-sm" id="sidebar-logout-btn" style="width:100%;">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-            Sign Out
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            Back to Home
           </button>
         </div>
       `;
@@ -175,13 +170,15 @@
 
     async logout() {
       try {
-        await window.API.post('/api/auth/logout');
+        if (window.API.getToken()) {
+          await window.API.post('/api/auth/logout');
+        }
       } catch {
-        // Proceed clearing client session even if token already expired
+        // Proceed even if backend is not attached
       }
       if (window.RCSocket) window.RCSocket.disconnect();
       window.API.clearSession();
-      window.location.href = '/login.html';
+      window.location.href = '/index.html';
     },
 
     showIncomingCallModal({ callerName, sessionCode, onAccept, onReject }) {

@@ -30,7 +30,6 @@
         this.updateBadge(false);
         if (err.message === 'INVALID_TOKEN' || err.message === 'TOKEN_REVOKED') {
           window.API.clearSession();
-          window.location.href = '/login.html';
         }
       });
 

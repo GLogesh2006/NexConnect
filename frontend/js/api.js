@@ -53,10 +53,8 @@
         data = await res.json();
       }
 
-      if (res.status === 401 && !path.includes('/api/auth/login') && !path.includes('/api/auth/register')) {
+      if (res.status === 401) {
         this.clearSession();
-        window.location.href = '/login.html';
-        throw new Error(data.message || 'Session expired. Please sign in again.');
       }
 
       if (!res.ok) {
