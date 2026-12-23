@@ -134,6 +134,13 @@ document.addEventListener('DOMContentLoaded', () => {
   let agentRetryTimer = null;
   function connectLocalAgent(manual = false) {
     if (role !== 'host' || !sessionCode) return;
+    if (window.nexDesktop?.isElectron) {
+      localAgentAttached = true;
+      infoAgent.innerHTML = '<span class="badge badge-online">Attached</span>';
+      if (agentMissingBanner) agentMissingBanner.classList.add('hidden');
+      if (connectAgentBtn) connectAgentBtn.classList.add('hidden');
+      return;
+    }
     if (localAgentWs && (localAgentWs.readyState === WebSocket.OPEN || localAgentWs.readyState === WebSocket.CONNECTING)) {
       return;
     }
@@ -896,6 +903,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (role !== 'host') return;
     controlUnlocked = false;
     if (guestControlBanner) guestControlBanner.classList.add('hidden');
+    if (window.nexDesktop?.isElectron) {
+      window.nexDesktop.setControlEnabled(false);
+      window.nexDesktop.releaseAll();
+    }
     updateControlUI();
     sendData({ type: 'control-state', unlocked: false });
   });
@@ -905,6 +916,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (role !== 'host') return;
       controlUnlocked = false;
       if (guestControlBanner) guestControlBanner.classList.add('hidden');
+      if (window.nexDesktop?.isElectron) {
+        window.nexDesktop.setControlEnabled(false);
+        window.nexDesktop.releaseAll();
+      }
       updateControlUI();
       sendData({ type: 'control-state', unlocked: false });
       window.UI.toast('Remote control stopped immediately.', 'info');

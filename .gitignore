@@ -4,6 +4,7 @@
 
 # Dependencies
 node_modules/
+desktop/dist/
 
 # Uploaded runtime files
 uploads/*

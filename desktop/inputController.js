@@ -1,0 +1,296 @@
+const { spawn } = require('child_process');
+
+/**
+ * Self-contained Windows OS InputController for Electron Main Process.
+ * Uses Windows user32.dll (SetCursorPos, mouse_event, keybd_event) + SendKeys
+ * via a persistent PowerShell helper — zero native C++ build tools required.
+ */
+
+const BUTTON_MAP = {
+  0: 'left',
+  1: 'middle',
+  2: 'right',
+  left: 'left',
+  middle: 'middle',
+  right: 'right'
+};
+
+const WIN_VK = {
+  Backspace: 0x08,
+  Tab: 0x09,
+  Enter: 0x0D,
+  Shift: 0x10,
+  Control: 0x11,
+  Alt: 0x12,
+  Escape: 0x1B,
+  ' ': 0x20,
+  Space: 0x20,
+  PageUp: 0x21,
+  PageDown: 0x22,
+  End: 0x23,
+  Home: 0x24,
+  ArrowLeft: 0x25,
+  ArrowUp: 0x26,
+  ArrowRight: 0x27,
+  ArrowDown: 0x28,
+  Delete: 0x2E,
+  Meta: 0x5B
+};
+
+function toWinVk(keyName) {
+  if (!keyName || typeof keyName !== 'string') return null;
+  if (WIN_VK[keyName] !== undefined) return WIN_VK[keyName];
+  if (keyName.length === 1) {
+    const code = keyName.toUpperCase().charCodeAt(0);
+    if ((code >= 0x30 && code <= 0x39) || (code >= 0x41 && code <= 0x5A)) {
+      return code;
+    }
+  }
+  return null;
+}
+
+class InputController {
+  constructor() {
+    this.winPs = null;
+    this.screenSize = { width: 1920, height: 1080 };
+    this.lastMoveAt = 0;
+    this.enabled = false;
+    this.heldKeys = new Set();
+    this.heldButtons = new Set();
+  }
+
+  async init() {
+    if (process.platform !== 'win32') return;
+    await this.initWindowsBridge();
+  }
+
+  initWindowsBridge() {
+    return new Promise((resolve, reject) => {
+      const psScript = `
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public class NexElectronWinInput {
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, int dx, int dy, int dwData, UIntPtr dwExtraInfo);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+}
+"@
+$bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+Write-Output ("SCREEN:" + $bounds.Width + "x" + $bounds.Height)
+while ($true) {
+  $line = [Console]::In.ReadLine()
+  if ($null -eq $line) { break }
+  $parts = $line -split "\\|"
+  $cmd = $parts[0]
+  try {
+    switch ($cmd) {
+      "MOVE" { [NexElectronWinInput]::SetCursorPos([int]$parts[1], [int]$parts[2]) | Out-Null }
+      "MDOWN" {
+        [NexElectronWinInput]::SetCursorPos([int]$parts[1], [int]$parts[2]) | Out-Null
+        $f = if ($parts[3] -eq "right") { 0x0008 } elseif ($parts[3] -eq "middle") { 0x0020 } else { 0x0002 }
+        [NexElectronWinInput]::mouse_event($f, 0, 0, 0, [UIntPtr]::Zero)
+      }
+      "MUP" {
+        [NexElectronWinInput]::SetCursorPos([int]$parts[1], [int]$parts[2]) | Out-Null
+        $f = if ($parts[3] -eq "right") { 0x0010 } elseif ($parts[3] -eq "middle") { 0x0040 } else { 0x0004 }
+        [NexElectronWinInput]::mouse_event($f, 0, 0, 0, [UIntPtr]::Zero)
+      }
+      "WHEEL" {
+        [NexElectronWinInput]::mouse_event(0x0800, 0, 0, [int]$parts[1], [UIntPtr]::Zero)
+      }
+      "KDOWN" {
+        [NexElectronWinInput]::keybd_event([byte][int]$parts[1], 0, 0, [UIntPtr]::Zero)
+      }
+      "KUP" {
+        [NexElectronWinInput]::keybd_event([byte][int]$parts[1], 0, 2, [UIntPtr]::Zero)
+      }
+      "TYPE" {
+        $text = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($parts[1]))
+        [System.Windows.Forms.SendKeys]::SendWait($text)
+      }
+    }
+  } catch {}
+}
+`;
+      const encoded = Buffer.from(psScript, 'utf16le').toString('base64');
+      const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', encoded], {
+        stdio: ['pipe', 'pipe', 'pipe']
+      });
+
+      let resolved = false;
+      child.stdout.on('data', (chunk) => {
+        const m = chunk.toString().match(/SCREEN:(\d+)x(\d+)/);
+        if (m) {
+          this.screenSize = { width: Number(m[1]), height: Number(m[2]) };
+          this.winPs = child;
+          if (!resolved) {
+            resolved = true;
+            resolve();
+          }
+        }
+      });
+
+      child.on('error', (err) => {
+        if (!resolved) {
+          resolved = true;
+          reject(err);
+        }
+      });
+
+      child.on('exit', () => {
+        this.winPs = null;
+      });
+
+      setTimeout(() => {
+        if (!resolved) {
+          resolved = true;
+          reject(new Error('Timed out initializing Windows input bridge'));
+        }
+      }, 6000);
+    });
+  }
+
+  sendWinCmd(cmd) {
+    if (this.winPs && this.winPs.stdin.writable) {
+      this.winPs.stdin.write(`${cmd}\n`);
+    }
+  }
+
+  setEnabled(flag) {
+    const next = Boolean(flag);
+    if (!next && this.enabled) {
+      this.releaseAll();
+    }
+    this.enabled = next;
+  }
+
+  async releaseAll() {
+    for (const btn of Array.from(this.heldButtons)) {
+      this.sendWinCmd(`MUP|0|0|${btn}`);
+      this.heldButtons.delete(btn);
+    }
+    for (const key of Array.from(this.heldKeys)) {
+      const vk = toWinVk(key);
+      if (vk !== null) this.sendWinCmd(`KUP|${vk}`);
+      this.heldKeys.delete(key);
+    }
+  }
+
+  clampCoord(xNorm, yNorm) {
+    const x = Math.max(0, Math.min(1, Number(xNorm) || 0));
+    const y = Math.max(0, Math.min(1, Number(yNorm) || 0));
+    return {
+      x: Math.round(x * (this.screenSize.width - 1)),
+      y: Math.round(y * (this.screenSize.height - 1))
+    };
+  }
+
+  escapeSendKeys(ch) {
+    if ('+^%~(){}[]'.includes(ch)) return `{${ch}}`;
+    return ch;
+  }
+
+  handleEvent(event) {
+    if (!this.enabled || !this.winPs || !event || typeof event !== 'object') return;
+    const act = event.action || event.type;
+
+    const now = Date.now();
+    if (act === 'move' || act === 'mousemove') {
+      if (now - this.lastMoveAt < 12) return;
+      this.lastMoveAt = now;
+    }
+
+    const { x, y } = this.clampCoord(event.x, event.y);
+    const btnName = BUTTON_MAP[event.button] || 'left';
+
+    switch (act) {
+      case 'move':
+      case 'mousemove':
+        this.sendWinCmd(`MOVE|${x}|${y}`);
+        break;
+      case 'mousedown':
+        this.heldButtons.add(btnName);
+        this.sendWinCmd(`MDOWN|${x}|${y}|${btnName}`);
+        break;
+      case 'mouseup':
+        this.heldButtons.delete(btnName);
+        this.sendWinCmd(`MUP|${x}|${y}|${btnName}`);
+        break;
+      case 'click':
+        this.sendWinCmd(`MDOWN|${x}|${y}|${btnName}`);
+        this.sendWinCmd(`MUP|${x}|${y}|${btnName}`);
+        break;
+      case 'rightclick':
+        this.sendWinCmd(`MDOWN|${x}|${y}|right`);
+        this.sendWinCmd(`MUP|${x}|${y}|right`);
+        break;
+      case 'dblclick':
+        this.sendWinCmd(`MDOWN|${x}|${y}|left`);
+        this.sendWinCmd(`MUP|${x}|${y}|left`);
+        this.sendWinCmd(`MDOWN|${x}|${y}|left`);
+        this.sendWinCmd(`MUP|${x}|${y}|left`);
+        break;
+      case 'scroll':
+      case 'wheel': {
+        const delta = Math.max(-360, Math.min(360, Math.round(-(Number(event.deltaY) || 0))));
+        if (delta !== 0) this.sendWinCmd(`WHEEL|${delta}`);
+        break;
+      }
+      case 'type': {
+        const text = String(event.text || '').split('').map((c) => this.escapeSendKeys(c)).join('');
+        if (text) {
+          this.sendWinCmd(`TYPE|${Buffer.from(text, 'utf8').toString('base64')}`);
+        }
+        break;
+      }
+      case 'keydown': {
+        // Support Ctrl+C, Ctrl+V, Alt+Tab, etc.
+        if ((event.ctrlKey || event.altKey) && event.key && !['Control', 'Alt', 'Shift', 'Meta'].includes(event.key)) {
+          const modVks = [];
+          if (event.ctrlKey) modVks.push(WIN_VK.Control);
+          if (event.altKey) modVks.push(WIN_VK.Alt);
+          if (event.shiftKey) modVks.push(WIN_VK.Shift);
+          const targetVk = toWinVk(event.key);
+          if (targetVk !== null) {
+            modVks.forEach((vk) => this.sendWinCmd(`KDOWN|${vk}`));
+            this.sendWinCmd(`KDOWN|${targetVk}`);
+            this.sendWinCmd(`KUP|${targetVk}`);
+            modVks.reverse().forEach((vk) => this.sendWinCmd(`KUP|${vk}`));
+          }
+          break;
+        }
+        if (typeof event.key === 'string' && event.key.length === 1 && !event.ctrlKey && !event.altKey && !event.metaKey) {
+          const b64 = Buffer.from(this.escapeSendKeys(event.key), 'utf8').toString('base64');
+          this.sendWinCmd(`TYPE|${b64}`);
+        } else {
+          const vk = toWinVk(event.key);
+          if (vk !== null) {
+            this.heldKeys.add(event.key);
+            this.sendWinCmd(`KDOWN|${vk}`);
+          }
+        }
+        break;
+      }
+      case 'keyup': {
+        const vk = toWinVk(event.key);
+        if (vk !== null) {
+          this.heldKeys.delete(event.key);
+          this.sendWinCmd(`KUP|${vk}`);
+        }
+        break;
+      }
+    }
+  }
+
+  destroy() {
+    this.releaseAll();
+    if (this.winPs) {
+      try { this.winPs.stdin.end(); } catch { /* ignore */ }
+      this.winPs = null;
+    }
+  }
+}
+
+module.exports = InputController;
