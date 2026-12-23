@@ -6,30 +6,39 @@ echo ====================================================
 echo   NexConnect - Starting Desktop Control Agent
 echo ====================================================
 
+set PY_CMD=
 where python >nul 2>nul
 if %ERRORLEVEL%==0 (
-  python --version | findstr /R "Python 3" >nul
+  python --version 2>nul | findstr /R "Python 3" >nul
+  if %ERRORLEVEL%==0 set PY_CMD=python
+)
+if "%PY_CMD%"=="" (
+  where py >nul 2>nul
   if %ERRORLEVEL%==0 (
-    echo Checking Python dependencies...
-    python -m pip install --quiet -r requirements.txt
-    echo Starting Python pyautogui agent...
-    echo Agent RUNNING on ws://127.0.0.1:9001
-    python agent.py
-    pause
-    exit /b 0
+    py -3 --version 2>nul | findstr /R "Python 3" >nul
+    if %ERRORLEVEL%==0 set PY_CMD=py -3
   )
+)
+
+if not "%PY_CMD%"=="" (
+  echo Checking Python dependencies...
+  %PY_CMD% -m pip install --quiet -r requirements.txt
+  echo Agent RUNNING on ws://127.0.0.1:9001
+  %PY_CMD% agent.py
+  pause
+  exit /b 0
 )
 
 where node >nul 2>nul
 if %ERRORLEVEL%==0 (
-  echo Starting Node.js Windows input agent on ws://localhost:9001 ...
+  echo Agent RUNNING on ws://127.0.0.1:9001 (Node.js Windows bridge)
   node node-agent.js
   pause
   exit /b 0
 )
 
 if exist "C:\Users\rithika\AppData\Local\Programs\nodejs-portable\node-v26.15.1-win-x64\node.exe" (
-  echo Starting portable Node.js Windows input agent on ws://localhost:9001 ...
+  echo Agent RUNNING on ws://127.0.0.1:9001 (Portable Node.js Windows bridge)
   "C:\Users\rithika\AppData\Local\Programs\nodejs-portable\node-v26.15.1-win-x64\node.exe" node-agent.js
   pause
   exit /b 0
